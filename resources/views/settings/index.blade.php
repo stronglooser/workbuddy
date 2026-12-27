@@ -33,6 +33,11 @@
                 <span class="ml-auto text-[15px] text-muted">Zeiten und Namen</span>
                 @include('partials.chevron')
             </a>
+            <a href="{{ route('import.show') }}" class="row">
+                <span class="text-[15px] font-semibold">Import</span>
+                <span class="ml-auto text-[15px] text-muted">aus Supershift</span>
+                @include('partials.chevron')
+            </a>
         </section>
 
         <form method="POST" action="{{ route('settings.design') }}" class="card flex flex-col gap-4">
