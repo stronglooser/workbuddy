@@ -6,6 +6,7 @@ use App\Actions\SetUpNewUser;
 use App\Models\Absence;
 use App\Models\Shift;
 use App\Models\User;
+use App\Schedule\Schedule;
 use App\Schedule\WallClock;
 use App\Timesheet\Adoption;
 use App\Timesheet\Check;
@@ -503,7 +504,8 @@ class TimesheetTest extends TestCase
 
         $adoption = Adoption::for($user, $statement);
         $proposals = collect($adoption->proposals())->keyBy(fn ($proposal) => $proposal->key);
-        $this->assertArrayNotHasKey('dienst-2026-01-03', $proposals->all());
+        // Rufbereitschaft ohne Einsatz wird als eigener Nebendienst angeboten.
+        $this->assertSame('Rufbereitschaft eintragen', $proposals['dienst-2026-01-03']->title);
         $adoption->apply($proposals->keys()->all());
 
         $winter = $user->shifts()->whereDate('starts_at', '2026-01-02')->firstOrFail();
@@ -514,6 +516,22 @@ class TimesheetTest extends TestCase
         // Zählt als Fahrt zur Arbeit, steht aber nicht in der Auswahl für neue Dienste.
         $this->assertTrue((bool) $winter->shiftType->commute);
         $this->assertNotNull($winter->shiftType->archived_at);
+
+        $onCall = $user->shifts()->whereDate('starts_at', '2026-01-03')->firstOrFail();
+        $this->assertSame('rufbereitschaft', $onCall->shiftType->key);
+        $this->assertSame('04:00 18:00', $onCall->starts_at->format('H:i').' '.$onCall->ends_at->format('H:i'));
+        $this->assertSame(0, $onCall->credited_minutes);
+        $this->assertFalse((bool) $onCall->shiftType->commute);
+        $this->assertTrue((bool) $onCall->shiftType->side);
+        $this->assertTrue((bool) $winter->shiftType->side);
+
+        // Im Kalender abgesetzt und nicht als Dienst gezählt.
+        $days = Schedule::for($user->fresh())->days(CarbonImmutable::parse('2026-01-02'), CarbonImmutable::parse('2026-01-04'));
+        $this->assertTrue($days['2026-01-02']->hasOnlySideShift());
+        $this->assertFalse($days['2026-01-02']->hasOnlyQuietSideShift());
+        $this->assertTrue($days['2026-01-03']->hasOnlyQuietSideShift());
+        $this->assertTrue($days['2026-01-04']->hasDutyShift());
+        $this->actingAs($user)->get('/dienste?monat=2026-01')->assertOk()->assertSee('day-side-quiet')->assertSee('Nebendienst');
 
         $night = $user->shifts()->whereDate('starts_at', '2026-01-04')->firstOrFail();
         $this->assertStringContainsString('Nachbesprechung 23:30 bis 00:20', $night->note);

@@ -22,6 +22,43 @@ final class Day
         return array_values(array_filter($this->shifts, fn (PlannedShift $s) => $s->isActive()));
     }
 
+    /**
+     * Dienste, die als Dienst zählen: ohne Nebendienste wie Winterdienst oder Rufbereitschaft.
+     *
+     * @return list<PlannedShift>
+     */
+    public function dutyShifts(): array
+    {
+        return array_values(array_filter($this->activeShifts(), fn (PlannedShift $s) => ! $s->type->side));
+    }
+
+    public function hasDutyShift(): bool
+    {
+        return $this->dutyShifts() !== [];
+    }
+
+    /** Nur ein Nebendienst an diesem Tag. */
+    public function hasOnlySideShift(): bool
+    {
+        return $this->hasActiveShift() && ! $this->hasDutyShift();
+    }
+
+    /** Nebendienst von zu Hause, etwa Rufbereitschaft ohne Einsatz. */
+    public function hasOnlyQuietSideShift(): bool
+    {
+        if (! $this->hasOnlySideShift()) {
+            return false;
+        }
+
+        foreach ($this->activeShifts() as $shift) {
+            if ($shift->type->commute) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public function hasActiveShift(): bool
     {
         return $this->activeShifts() !== [];

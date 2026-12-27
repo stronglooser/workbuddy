@@ -29,8 +29,11 @@ return [
             // Freiwilligendienst: Dienst plus 2 h, gebucht auf das Freiwilligendienst-Konto.
             ['key' => 'freiwillig', 'name' => 'Freiwilligendienst', 'short' => 'F', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 1080, 'account' => 'freiwillig'],
             // Einsatz aus der Rufbereitschaft im Winterdienst: läuft über Überstunden, nicht über das Jahreskonto. Mit Fahrt zur Arbeit.
+            // Nebendienst (`side`): im Kalender abgesetzt, zählt nicht als Dienst.
             // Archiviert: entsteht nur beim Übernehmen aus Zeitnachweisen, steht nicht in der Auswahl für neue Dienste.
-            ['key' => 'winterdienst', 'name' => 'Winterdienst', 'short' => 'WD', 'starts_at' => '05:00', 'duration_minutes' => 480, 'credited_minutes' => 0, 'archived' => true],
+            ['key' => 'winterdienst', 'name' => 'Winterdienst', 'short' => 'WD', 'starts_at' => '05:00', 'duration_minutes' => 480, 'credited_minutes' => 0, 'side' => true, 'archived' => true],
+            // Rufbereitschaft von zu Hause: keine Stunden, keine Fahrt. Ebenfalls nur aus Zeitnachweisen.
+            ['key' => 'rufbereitschaft', 'name' => 'Rufbereitschaft', 'short' => 'RB', 'starts_at' => '04:00', 'duration_minutes' => 840, 'credited_minutes' => 0, 'commute' => false, 'side' => true, 'archived' => true],
         ],
         // Langfristiger Dienstplan: Dienst, Ruhe, Dienst, Ruhe, Ruhe, Ruhe. Einträge sind Schlüssel aus shift_types oder null für frei.
         'rotation_pattern' => ['24h', null, '24h', null, null, null],
@@ -138,6 +141,8 @@ return [
         ],
         // Unterzeilen mit Uhrzeit, die ein eigener Einsatz außerhalb des Dienstplans sind: Wort => Schlüssel der Dienstart.
         'deployments' => ['WD Agent Fläche' => 'winterdienst'],
+        // Dienstart für einen Tag in Rufbereitschaft ohne Einsatz.
+        'oncall_type' => 'rufbereitschaft',
         // Unterzeilen mit Uhrzeit, die beim Übernehmen als Notiz am Dienst stehen: Wort => Bezeichnung.
         'activities' => ['SACHGEBIET' => 'Sachgebiet', 'NACHBESPR' => 'Nachbesprechung'],
         // Unterzeilen mit Uhrzeit, die im Rückblick als Nachbesprechung neben den Einsätzen (Zeile EINSATZ) zählen.

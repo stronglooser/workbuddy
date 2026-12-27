@@ -12,7 +12,7 @@
                     <span class="flex size-11 flex-none items-center justify-center rounded-[14px] bg-brand text-sm font-extrabold text-on-brand">{{ $type->short }}</span>
                     <span class="flex min-w-0 flex-col gap-px">
                         <span class="truncate text-[15px] font-bold">{{ $type->name }}</span>
-                        <span class="text-sm text-muted">ab {{ $type->starts_at }} · {{ $type->durationLabel() }}, davon {{ \App\Models\ShiftType::formatDuration($type->credited_minutes) }}@if ($type->account === 'freiwillig') · Freiwilligenkonto @endif @if (! $type->commute) · ohne Fahrt @endif</span>
+                        <span class="text-sm text-muted">ab {{ $type->starts_at }} · {{ $type->durationLabel() }}, davon {{ \App\Models\ShiftType::formatDuration($type->credited_minutes) }}@if ($type->account === 'freiwillig') · Freiwilligenkonto @endif @if (! $type->commute) · ohne Fahrt @endif @if ($type->side) · Nebendienst @endif</span>
                     </span>
                     <a class="btn-quiet ml-auto" href="{{ route('shift-types.index', ['bearbeiten' => $type->id]) }}#formular">Ändern</a>
                 </div>
@@ -72,6 +72,13 @@
                     Mit Fahrt zur Arbeit
                 </label>
                 <p class="mt-1.5 text-sm text-muted">Dienste dieser Art zählen bei den <a class="underline" href="{{ route('commute.index') }}">Arbeitsfahrten</a> für die Steuererklärung. Aus bei Bereitschaft von zu Hause.</p>
+            </div>
+            <div>
+                <label class="flex items-center gap-3 text-[15px] font-semibold">
+                    <input type="checkbox" name="side" value="1" class="size-5" @checked(old('side', $editing?->side ?? false))>
+                    Nebendienst
+                </label>
+                <p class="mt-1.5 text-sm text-muted">Für Tätigkeiten außerhalb des Feuerwehrdienstes, etwa Winterdienst. Sie stehen im Kalender abgesetzt und zählen nicht als Dienst.</p>
             </div>
             <div class="flex gap-2">
                 <button class="btn flex-1" type="submit">Speichern</button>

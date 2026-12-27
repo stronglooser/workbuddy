@@ -107,7 +107,14 @@ final class Adoption
             $type = $this->typeFor($day, $kind, $deployment['type'] ?? null, $types);
 
             // Ein Einsatz außerhalb des Dienstplans hat keine Buchung aufs Jahreskonto, ein Dienst schon.
-            if (! in_array($kind, Check::WORKING, true) || ! $type || ($deployment === null && $day->value('credit') === null)) {
+            // Rufbereitschaft ohne Einsatz: ein Nebendienst mit den Zeiten der Bereitschaft, ohne Stunden.
+            $onCall = $kind === 'oncall';
+
+            if ($onCall) {
+                $type = $types->firstWhere('key', config('workbuddy.timesheet.oncall_type'));
+            }
+
+            if (! $type || ! ($onCall || in_array($kind, Check::WORKING, true)) || (! $onCall && $deployment === null && $day->value('credit') === null)) {
                 continue;
             }
 
@@ -118,7 +125,7 @@ final class Adoption
                 [$end] = WallClock::span($day->date, $to, 0);
                 // Der Nachweis nennt nur Uhrzeiten: Das Ende liegt an dem Tag, der zur Dauer der Dienstart passt.
                 $next = $end->addDay();
-                $planned = $deployment ? WallClock::minutesBetween($start, $end) : $type->duration_minutes;
+                $planned = $deployment || $onCall ? WallClock::minutesBetween($start, $end) : $type->duration_minutes;
                 $sameDay = $end->gt($start) && abs(WallClock::minutesBetween($start, $end) - $planned) <= abs(WallClock::minutesBetween($start, $next) - $planned);
                 $end = $sameDay ? $end : $next;
             } else {

@@ -325,6 +325,18 @@
         @apply font-semibold;
     }
 
+    /* Nebendienst außerhalb der Feuerwehr (Winterdienst): gepunkteter Ring statt Dienstfarbe. */
+    .day-side {
+        border: 2.5px dotted var(--wb-muted);
+        @apply font-semibold;
+    }
+
+    /* Nur Rufbereitschaft von zu Hause: noch zurückhaltender. */
+    .day-side-quiet {
+        border-width: 2px;
+        @apply font-medium text-muted;
+    }
+
     .day-cancelled {
         @apply text-muted line-through;
     }
