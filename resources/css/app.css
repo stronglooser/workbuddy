@@ -337,6 +337,27 @@
         @apply font-medium text-muted;
     }
 
+    /* Ladeanzeige eines Formulars, das gerade abgeschickt wurde (data-busy). */
+    .busy-note {
+        @apply flex flex-col gap-1.5;
+    }
+
+    .busy-note[hidden] {
+        display: none;
+    }
+
+    .busy-bar {
+        @apply relative mb-1 h-2 overflow-hidden rounded-full bg-soft;
+    }
+
+    .busy-bar span {
+        @apply absolute inset-y-0 left-0 w-2/5 rounded-full bg-accent;
+    }
+
+    .is-busy .btn {
+        @apply pointer-events-none opacity-60;
+    }
+
     .day-cancelled {
         @apply text-muted line-through;
     }
@@ -385,6 +406,20 @@
  * Bewegung: dezent und nur, wenn das Gerät nicht „Bewegung reduzieren" verlangt.
  */
 @media (prefers-reduced-motion: no-preference) {
+    @keyframes wb-busy {
+        from {
+            transform: translateX(-100%);
+        }
+
+        to {
+            transform: translateX(250%);
+        }
+    }
+
+    .busy-bar span {
+        animation: wb-busy 1.3s ease-in-out infinite;
+    }
+
     @keyframes wb-rise {
         from {
             opacity: 0;

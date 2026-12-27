@@ -10,7 +10,7 @@
     @include('partials.page-header', ['title' => 'Zeitnachweise', 'back' => route('account.index'), 'lead' => 'Monatsnachweise prüfen, mit deinen Einträgen vergleichen und als Quelle übernehmen.'])
 
     <main class="rise flex flex-col gap-4">
-        <form method="POST" action="{{ route('timesheets.store') }}" enctype="multipart/form-data" class="card flex flex-col gap-3.5">
+        <form method="POST" action="{{ route('timesheets.store') }}" enctype="multipart/form-data" class="card flex flex-col gap-3.5" data-busy="Wird geprüft …">
             @csrf
             <h2 class="text-lg">Nachweis hochladen</h2>
             <div>
@@ -20,6 +20,11 @@
                 @error('files.*') <p class="error">{{ $message }}</p> @enderror
             </div>
             <button class="btn" type="submit">Hochladen und prüfen</button>
+            <div class="busy-note" role="status" aria-live="polite" hidden>
+                <div class="busy-bar" aria-hidden="true"><span></span></div>
+                <p class="text-[15px] font-semibold">Die Nachweise werden hochgeladen und gelesen.</p>
+                <p class="text-sm text-muted">Das dauert einen Moment. Bitte die Seite offen lassen, bis das Ergebnis erscheint.</p>
+            </div>
             <p class="text-sm text-muted">Beim Hochladen wird an deinen Diensten nichts geändert. Die PDF bleibt gespeichert, damit du sie später wieder öffnen kannst. Sie ist nur nach Anmeldung in deinem Konto abrufbar. Ein neuer Nachweis für denselben Monat ersetzt den alten.</p>
         </form>
 
