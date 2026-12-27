@@ -1,0 +1,425 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../app/Livewire';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+
+    --color-bg: var(--wb-bg);
+    --color-fg: var(--wb-fg);
+    --color-muted: var(--wb-muted);
+    --color-card: var(--wb-card);
+    --color-line: var(--wb-line);
+    --color-soft: var(--wb-soft);
+    --color-brand: var(--wb-brand);
+    --color-on-brand: var(--wb-on-brand);
+    --color-brand-hi: var(--wb-brand-hi);
+    --color-chip: var(--wb-chip);
+    --color-on-chip: var(--wb-on-chip);
+    --color-accent: var(--wb-accent);
+    --color-on-accent: var(--wb-on-accent);
+    --color-accent-line: var(--wb-accent-line);
+    --color-nav: var(--wb-nav);
+    --color-on-nav: var(--wb-on-nav);
+    --color-danger: var(--wb-danger);
+}
+
+/*
+ * Uniform-Designs. Jede Uniform gibt es hell und dunkel; die Werte stammen
+ * aus den Entwürfen „Marke" und den Startseiten G im Design-Canvas.
+ */
+:root,
+[data-theme='blau'] {
+    --wb-bg: #f3f4f6;
+    --wb-fg: #1a1f2b;
+    --wb-muted: #565b66;
+    --wb-card: #ffffff;
+    --wb-line: #dfe2e7;
+    --wb-soft: #dfe2e7;
+    --wb-brand: #1a1f2b;
+    --wb-on-brand: #ffffff;
+    --wb-brand-hi: #d9ee5a;
+    --wb-chip: #d9ee5a;
+    --wb-on-chip: #1a1f2b;
+    --wb-accent: #d9ee5a;
+    --wb-on-accent: #1a1f2b;
+    --wb-accent-line: #1a1f2b;
+    --wb-today-bg: #d9ee5a;
+    --wb-today-fg: #1a1f2b;
+    --wb-today-line: #1a1f2b;
+    --wb-nav: #1a1f2b;
+    --wb-on-nav: #d9ee5a;
+    --wb-danger: #d62828;
+    --wb-stripe-a: #d9ee5a;
+    --wb-stripe-b: #a3a8a8;
+    --wb-logo-bg: #1a1f2b;
+    --wb-logo-w: #d9ee5a;
+    --wb-logo-line: #c9cdcd;
+    color-scheme: light;
+}
+
+[data-theme='blau'][data-mode='dunkel'] {
+    --wb-bg: #0e1116;
+    --wb-fg: #f3f5f8;
+    --wb-muted: #a6adba;
+    --wb-card: #181c24;
+    --wb-line: #2a303b;
+    --wb-soft: #2a303b;
+    --wb-brand: #d9ee5a;
+    --wb-on-brand: #0e1116;
+    --wb-brand-hi: #0e1116;
+    --wb-chip: #0e1116;
+    --wb-on-chip: #f3f5f8;
+    --wb-on-accent: #0e1116;
+    --wb-accent-line: transparent;
+    --wb-today-bg: transparent;
+    --wb-today-fg: #f3f5f8;
+    --wb-today-line: #f3f5f8;
+    --wb-nav: #d9ee5a;
+    --wb-on-nav: #0e1116;
+    --wb-danger: #ff7a6e;
+    --wb-stripe-a: #0e1116;
+    --wb-stripe-b: #8d9292;
+    --wb-logo-bg: #d9ee5a;
+    --wb-logo-w: #0e1116;
+    --wb-logo-line: #6b7528;
+    color-scheme: dark;
+}
+
+[data-theme='sand'] {
+    --wb-bg: #f5f2ea;
+    --wb-fg: #23252c;
+    --wb-muted: #5c5a55;
+    --wb-line: #e5dfd0;
+    --wb-soft: #e5dfd0;
+    --wb-brand: #c5ae7c;
+    --wb-on-brand: #23252c;
+    --wb-brand-hi: #23252c;
+    --wb-chip: #23252c;
+    --wb-on-chip: #d9ee5a;
+    --wb-on-accent: #23252c;
+    --wb-accent-line: #23252c;
+    --wb-today-fg: #23252c;
+    --wb-today-line: #23252c;
+    --wb-nav: #23252c;
+    --wb-danger: #c4161c;
+    --wb-logo-bg: #c5ae7c;
+    --wb-logo-w: #23252c;
+    --wb-logo-line: #f5f2ea;
+}
+
+[data-theme='sand'][data-mode='dunkel'] {
+    --wb-bg: #17181c;
+    --wb-fg: #f5f2ea;
+    --wb-muted: #b3b0a8;
+    --wb-card: #212329;
+    --wb-line: #33363e;
+    --wb-soft: #33363e;
+    --wb-on-brand: #17181c;
+    --wb-brand-hi: #17181c;
+    --wb-chip: #17181c;
+    --wb-on-accent: #17181c;
+    --wb-accent-line: transparent;
+    --wb-today-bg: transparent;
+    --wb-today-fg: #f5f2ea;
+    --wb-today-line: #d9ee5a;
+    --wb-nav: #c5ae7c;
+    --wb-on-nav: #17181c;
+    --wb-danger: #ff8a80;
+    --wb-logo-w: #17181c;
+    color-scheme: dark;
+}
+
+[data-theme='rot'] {
+    --wb-bg: #f6f3f2;
+    --wb-fg: #23252c;
+    --wb-muted: #5f5858;
+    --wb-line: #e8dfdd;
+    --wb-soft: #e8dfdd;
+    --wb-brand: #c43e40;
+    --wb-on-brand: #ffffff;
+    --wb-brand-hi: #ffffff;
+    --wb-on-chip: #23252c;
+    --wb-on-accent: #23252c;
+    --wb-accent-line: #23252c;
+    --wb-today-fg: #23252c;
+    --wb-today-line: #23252c;
+    --wb-nav: #23252c;
+    --wb-danger: #c43e40;
+    --wb-logo-bg: #c43e40;
+    --wb-logo-line: #ffffff;
+}
+
+[data-theme='rot'][data-mode='dunkel'] {
+    --wb-bg: #17181c;
+    --wb-fg: #f6f3f2;
+    --wb-muted: #b5afaf;
+    --wb-card: #212329;
+    --wb-line: #33363e;
+    --wb-soft: #33363e;
+    --wb-on-chip: #17181c;
+    --wb-on-accent: #17181c;
+    --wb-accent-line: transparent;
+    --wb-today-bg: transparent;
+    --wb-today-fg: #f6f3f2;
+    --wb-today-line: #d9ee5a;
+    --wb-nav: #c43e40;
+    --wb-on-nav: #ffffff;
+    --wb-danger: #ff8a80;
+    color-scheme: dark;
+}
+
+@layer base {
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-bg font-sans text-fg antialiased;
+    }
+
+    h1 {
+        @apply text-3xl font-extrabold tracking-tight;
+    }
+
+    h2 {
+        @apply text-[15px] font-bold;
+    }
+
+    :focus-visible {
+        outline: 2.5px solid var(--wb-fg);
+        outline-offset: 2px;
+    }
+}
+
+@layer components {
+    .card {
+        @apply rounded-3xl border border-line bg-card p-5;
+    }
+
+    .list {
+        @apply flex flex-col rounded-3xl border border-line bg-card px-5 py-0.5;
+    }
+
+    .btn {
+        @apply inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-full border-2 border-accent-line bg-accent px-5 text-base font-bold text-on-accent;
+    }
+
+    .btn-quiet {
+        @apply inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-line bg-card px-4 text-sm font-semibold whitespace-nowrap text-fg;
+    }
+
+    .btn-danger {
+        @apply inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-full border border-danger bg-card px-4 text-sm font-semibold whitespace-nowrap text-danger;
+    }
+
+    .icon-btn {
+        @apply inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-full border border-line bg-card text-fg;
+    }
+
+    .icon-btn-accent {
+        @apply inline-flex size-11 flex-none cursor-pointer items-center justify-center rounded-full border-2 border-accent-line bg-accent text-on-accent;
+    }
+
+    .chip {
+        @apply inline-flex h-8 items-center rounded-full px-3.5 text-sm font-semibold whitespace-nowrap;
+    }
+
+    .label {
+        @apply mb-1.5 block text-sm font-semibold;
+    }
+
+    .field {
+        @apply block h-12 w-full rounded-2xl border border-line bg-card px-4 text-base text-fg;
+    }
+
+    textarea.field {
+        @apply h-auto py-3;
+    }
+
+    .error {
+        @apply mt-1.5 text-sm font-semibold text-danger;
+    }
+
+    .row {
+        @apply flex min-h-[3.4rem] items-center gap-3 border-b border-line py-2 last:border-b-0;
+    }
+
+    /* Reflexstreifen wie an der Einsatzkleidung: gelb, silber, gelb. */
+    .stripe {
+        height: 15px;
+        background: linear-gradient(
+            to bottom,
+            var(--wb-stripe-a) 0 5px,
+            var(--wb-stripe-b) 5px 10px,
+            var(--wb-stripe-a) 10px 15px
+        );
+    }
+
+    .day {
+        @apply relative mx-auto flex size-10 items-center justify-center rounded-full text-[15px] font-medium;
+    }
+
+    .day-shift {
+        @apply bg-brand font-bold text-on-brand;
+    }
+
+    .day-absence {
+        @apply bg-soft font-semibold;
+    }
+
+    .day-course {
+        border: 2.5px dashed var(--wb-fg);
+        @apply font-semibold;
+    }
+
+    .day-cancelled {
+        @apply text-muted line-through;
+    }
+
+    .day-today {
+        background: var(--wb-today-bg);
+        color: var(--wb-today-fg);
+        border: 2.5px solid var(--wb-today-line);
+        @apply font-bold;
+    }
+
+    /* Heute mit Dienst: Dienstfarbe bleibt, der Ring zeigt den Tag. */
+    .day-today.day-shift {
+        @apply bg-brand text-on-brand;
+        border: 0;
+        outline: 2.5px solid var(--wb-today-line);
+        outline-offset: 2px;
+    }
+
+    .day-selected {
+        box-shadow: 0 0 0 2px var(--wb-bg), 0 0 0 4px var(--wb-muted);
+    }
+
+    .day-extra::after {
+        content: '';
+        @apply absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-card bg-accent;
+    }
+}
+
+/*
+ * Bewegung: dezent und nur, wenn das Gerät nicht „Bewegung reduzieren" verlangt.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes wb-rise {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+    }
+
+    @keyframes wb-fade {
+        from {
+            opacity: 0;
+        }
+    }
+
+    @keyframes wb-grow {
+        from {
+            transform: scaleX(0);
+        }
+    }
+
+    @keyframes wb-draw {
+        from {
+            stroke-dashoffset: 1;
+        }
+        to {
+            stroke-dashoffset: 0;
+        }
+    }
+
+    @keyframes wb-shine {
+        0%,
+        82% {
+            transform: translateX(-120%) skewX(-20deg);
+        }
+        100% {
+            transform: translateX(520%) skewX(-20deg);
+        }
+    }
+
+    /* Karten der Startseite kommen nacheinander herein. */
+    .rise > * {
+        animation: wb-rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    }
+
+    .rise > :nth-child(2) {
+        animation-delay: 0.06s;
+    }
+
+    .rise > :nth-child(3) {
+        animation-delay: 0.12s;
+    }
+
+    .rise > :nth-child(4) {
+        animation-delay: 0.18s;
+    }
+
+    .appear {
+        animation: wb-rise 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    }
+
+    .fade {
+        animation: wb-fade 0.25s ease-out backwards;
+    }
+
+    .bar-fill {
+        transform-origin: left;
+        animation: wb-grow 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s backwards;
+    }
+
+    /* Der Haken im Logo zeichnet sich. */
+    .logo-draw path {
+        stroke-dasharray: 1;
+        animation: wb-draw 0.8s cubic-bezier(0.5, 0, 0.2, 1) 0.15s backwards;
+    }
+
+    .logo-draw path + path {
+        animation-delay: 0.75s;
+        animation-duration: 0.35s;
+    }
+
+    /* Lichtschein über dem Reflexstreifen, wie ein Scheinwerfer, der vorbeizieht. */
+    .stripe {
+        position: relative;
+        overflow: hidden;
+    }
+
+    .stripe::after {
+        content: '';
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 22%;
+        background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.75), transparent);
+        animation: wb-shine 7s ease-in-out 0.6s infinite backwards;
+    }
+
+    .btn,
+    .btn-quiet,
+    .btn-danger,
+    .icon-btn,
+    .icon-btn-accent,
+    .day {
+        transition:
+            transform 0.12s ease-out,
+            background-color 0.15s,
+            box-shadow 0.15s;
+    }
+
+    .btn:active,
+    .btn-quiet:active,
+    .btn-danger:active,
+    .icon-btn:active,
+    .icon-btn-accent:active,
+    button.day:active {
+        transform: scale(0.96);
+    }
+}

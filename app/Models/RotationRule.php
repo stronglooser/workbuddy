@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Models;
+
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable(['name', 'pattern', 'reference_date', 'valid_from', 'valid_until'])]
+class RotationRule extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'pattern' => 'array',
+            'reference_date' => 'immutable_date',
+            'valid_from' => 'immutable_date',
+            'valid_until' => 'immutable_date',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function appliesOn(CarbonImmutable $date): bool
+    {
+        return $this->valid_from->lte($date)
+            && ($this->valid_until === null || $this->valid_until->gte($date));
+    }
+
+    /**
+     * Dienstart-ID für diesen Tag oder null, wenn das Muster frei vorsieht.
+     */
+    public function shiftTypeIdOn(CarbonImmutable $date): ?int
+    {
+        $pattern = array_values($this->pattern ?? []);
+        $length = count($pattern);
+
+        if ($length === 0) {
+            return null;
+        }
+
+        $days = (int) round($this->reference_date->startOfDay()->diffInDays($date->startOfDay(), false));
+        $index = (($days % $length) + $length) % $length;
+
+        return $pattern[$index] === null ? null : (int) $pattern[$index];
+    }
+}

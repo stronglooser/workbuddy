@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Actions;
+
+use App\Models\User;
+use Carbon\CarbonImmutable;
+
+/**
+ * Legt für einen neuen Benutzer die Vorbelegung an: Dienstarten und eine
+ * Rotationsregel. Alles lässt sich danach in der App ändern.
+ */
+final class SetUpNewUser
+{
+    public function __invoke(User $user, ?CarbonImmutable $firstShiftDay = null): void
+    {
+        if ($user->shiftTypes()->exists()) {
+            return;
+        }
+
+        $ids = [];
+
+        foreach (config('workbuddy.defaults.shift_types') as $sort => $type) {
+            $ids[$type['key']] = $user->shiftTypes()->create([
+                'name' => $type['name'],
+                'short' => $type['short'],
+                'starts_at' => $type['starts_at'],
+                'duration_minutes' => $type['duration_minutes'],
+                'credited_minutes' => $type['credited_minutes'],
+                'sort' => $sort,
+            ])->id;
+        }
+
+        $firstShiftDay ??= CarbonImmutable::today();
+
+        $user->rotationRules()->create([
+            'name' => 'Regeldienst',
+            'pattern' => array_map(
+                fn (?string $key) => $key === null ? null : $ids[$key],
+                config('workbuddy.defaults.rotation_pattern'),
+            ),
+            'reference_date' => $firstShiftDay,
+            'valid_from' => $firstShiftDay,
+        ]);
+    }
+}

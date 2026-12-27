@@ -1,0 +1,44 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+#[Fillable(['name', 'short', 'starts_at', 'duration_minutes', 'credited_minutes', 'sort', 'archived_at'])]
+class ShiftType extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'duration_minutes' => 'integer',
+            'credited_minutes' => 'integer',
+            'archived_at' => 'datetime',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('archived_at');
+    }
+
+    public function durationLabel(): string
+    {
+        return self::formatDuration($this->duration_minutes);
+    }
+
+    public static function formatDuration(int $minutes): string
+    {
+        // Dezimalstunden mit Komma, zum Beispiel 11,5 h.
+        $hours = rtrim(rtrim(number_format($minutes / 60, 2, ',', '.'), '0'), ',');
+
+        return "{$hours} h";
+    }
+}

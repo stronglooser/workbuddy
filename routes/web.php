@@ -1,0 +1,47 @@
+<?php
+
+use App\Http\Controllers\AbsenceController;
+use App\Http\Controllers\FeedController;
+use App\Http\Controllers\LoginController;
+use App\Http\Controllers\RotationRuleController;
+use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\ShiftTypeController;
+use App\Http\Controllers\StartController;
+use Illuminate\Support\Facades\Route;
+
+Route::middleware('guest')->group(function () {
+    Route::get('/anmelden', [LoginController::class, 'show'])->name('login');
+    Route::post('/anmelden', [LoginController::class, 'store'])->middleware('throttle:20,1');
+});
+
+// Kalender-Abo: ohne Anmeldung, geschützt durch den geheimen Link.
+Route::get('/kalender/{token}.ics', FeedController::class)
+    ->where('token', '[A-Za-z0-9]{32,64}')
+    ->middleware('throttle:60,1')
+    ->name('feed');
+
+Route::middleware('auth')->group(function () {
+    Route::post('/abmelden', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/', StartController::class)->name('start');
+    Route::view('/dienste', 'shifts.index')->name('shifts.index');
+
+    Route::get('/abwesenheiten', [AbsenceController::class, 'index'])->name('absences.index');
+    Route::post('/abwesenheiten', [AbsenceController::class, 'store'])->name('absences.store');
+    Route::put('/abwesenheiten/{absence}', [AbsenceController::class, 'update'])->name('absences.update');
+    Route::delete('/abwesenheiten/{absence}', [AbsenceController::class, 'destroy'])->name('absences.destroy');
+
+    Route::get('/einstellungen', [SettingsController::class, 'index'])->name('settings.index');
+    Route::put('/einstellungen/design', [SettingsController::class, 'updateDesign'])->name('settings.design');
+    Route::put('/einstellungen/konto', [SettingsController::class, 'updateAccount'])->name('settings.account');
+    Route::put('/einstellungen/passwort', [SettingsController::class, 'updatePassword'])->name('settings.password');
+    Route::post('/einstellungen/abo-link', [SettingsController::class, 'regenerateFeed'])->name('settings.feed');
+
+    Route::get('/einstellungen/dienstarten', [ShiftTypeController::class, 'index'])->name('shift-types.index');
+    Route::post('/einstellungen/dienstarten', [ShiftTypeController::class, 'store'])->name('shift-types.store');
+    Route::put('/einstellungen/dienstarten/{shiftType}', [ShiftTypeController::class, 'update'])->name('shift-types.update');
+    Route::post('/einstellungen/dienstarten/{shiftType}/archiv', [ShiftTypeController::class, 'archive'])->name('shift-types.archive');
+
+    Route::get('/einstellungen/rotation', [RotationRuleController::class, 'index'])->name('rotation.index');
+    Route::delete('/einstellungen/rotation/{rule}', [RotationRuleController::class, 'destroy'])->name('rotation.destroy');
+});

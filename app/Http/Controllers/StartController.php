@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Schedule\Schedule;
+use Carbon\CarbonImmutable;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+
+class StartController extends Controller
+{
+    public function __invoke(Request $request): View
+    {
+        $user = $request->user();
+        $now = CarbonImmutable::now();
+        $today = $now->startOfDay();
+        $schedule = Schedule::for($user);
+
+        $monthShifts = $schedule->activeShifts($today->startOfMonth(), $today->endOfMonth()->startOfDay());
+        $yearShifts = $schedule->activeShifts($today->startOfYear(), $today->endOfYear()->startOfDay());
+
+        return view('start', [
+            'now' => $now,
+            'today' => $today,
+            'todayEntry' => $schedule->day($today),
+            'next' => $schedule->upcoming($now)[0] ?? null,
+            'week' => $schedule->days($today->startOfWeek(), $today->endOfWeek()->startOfDay()),
+            'monthCount' => count($monthShifts),
+            'monthDone' => count(array_filter($monthShifts, fn ($shift) => $shift->endsAt->lte($now))),
+            'monthMinutes' => array_sum(array_map(fn ($shift) => $shift->credited(), $monthShifts)),
+            'yearCount' => count($yearShifts),
+            'yearMinutes' => array_sum(array_map(fn ($shift) => $shift->credited(), $yearShifts)),
+            'nextAbsence' => $user->absences()->whereDate('ends_on', '>=', $today->format('Y-m-d'))->orderBy('starts_on')->first(),
+        ]);
+    }
+}

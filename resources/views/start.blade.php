@@ -1,0 +1,130 @@
+@extends('layouts.app')
+
+@section('title', 'Start')
+
+@php
+    use App\Models\ShiftType;
+
+    $running = $next && $next->startsAt->lte($now);
+
+    if ($todayEntry->absence) {
+        $todayText = 'heute '.$todayEntry->absence->label();
+    } elseif ($todayEntry->hasActiveShift()) {
+        $todayText = 'heute Dienst';
+    } else {
+        $todayText = 'heute frei';
+    }
+
+    if ($next) {
+        $minutes = (int) abs($now->diffInMinutes($running ? $next->endsAt : $next->startsAt));
+        $distance = match (true) {
+            $minutes < 90 => $minutes.' Min.',
+            $minutes < 48 * 60 => round($minutes / 60).' Std.',
+            default => round($minutes / 1440).' Tagen',
+        };
+    }
+@endphp
+
+@section('content')
+    <header class="flex flex-col gap-[18px]">
+        <div class="flex items-center gap-2.5">
+            @include('partials.logo', ['draw' => true])
+            <span class="text-xl font-extrabold tracking-tight">workbuddy</span>
+            <a href="{{ route('shifts.index', ['tag' => $today->format('Y-m-d'), 'neu' => 1]) }}" class="icon-btn-accent ml-auto" aria-label="Dienst eintragen">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5 V19 M5 12 H19"/></svg>
+            </a>
+        </div>
+        <div class="flex flex-col gap-1">
+            <h1>Servus, {{ auth()->user()->firstName() }}</h1>
+            <p class="text-[15px] text-muted">{{ $today->isoFormat('dddd, D. MMMM') }} · {{ $todayText }}</p>
+        </div>
+    </header>
+
+    <main class="rise mt-[18px] flex flex-col gap-4">
+        <section class="flex flex-col gap-3.5 overflow-hidden rounded-3xl bg-brand p-5 text-on-brand">
+            @if ($next)
+                <div class="flex flex-col gap-1">
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-sm font-semibold">{{ $running ? 'Dienst läuft' : 'Nächster Dienst' }}</span>
+                        <span class="text-sm font-bold text-brand-hi">{{ $running ? 'noch '.$distance : 'in '.$distance }}</span>
+                    </div>
+                    <a href="{{ route('shifts.index', ['tag' => $next->date->format('Y-m-d')]) }}" class="text-[32px] leading-tight font-extrabold tracking-tight">
+                        {{ $next->date->isoFormat('dd, D. MMMM') }}
+                    </a>
+                    <span class="font-medium">{{ $next->timeLabel() }} · {{ ShiftType::formatDuration($next->minutes()) }}</span>
+                </div>
+                @if ($running)
+                    @php $elapsed = max(0, min(100, round(abs($next->startsAt->diffInMinutes($now)) / max(1, abs($next->startsAt->diffInMinutes($next->endsAt))) * 100))); @endphp
+                    <div class="flex h-1.5 rounded-full bg-on-brand/25" role="img" aria-label="{{ $elapsed }} Prozent des Dienstes vorbei">
+                        <span class="bar-fill rounded-full bg-brand-hi" style="width: {{ $elapsed }}%"></span>
+                    </div>
+                @endif
+                <div class="flex flex-wrap items-center gap-2">
+                    <span class="chip bg-chip text-on-chip">{{ $next->type->name }}</span>
+                    @if ($next->note())
+                        <span class="chip bg-chip text-on-chip">{{ Str::limit($next->note(), 24) }}</span>
+                    @endif
+                </div>
+            @else
+                <div class="flex flex-col gap-1">
+                    <span class="text-sm font-semibold">Nächster Dienst</span>
+                    <span class="text-2xl font-extrabold tracking-tight">Kein Dienst geplant</span>
+                    <a class="font-medium underline" href="{{ route('rotation.index') }}">Rotationsregel einrichten</a>
+                </div>
+            @endif
+            <div class="stripe -mx-5 mt-0.5 -mb-5" aria-hidden="true"></div>
+        </section>
+
+        <section aria-label="Diese Woche" class="grid grid-cols-7 gap-1">
+            @foreach ($week as $key => $day)
+                @php
+                    $isToday = $day->date->equalTo($today);
+                    $classes = match (true) {
+                        $day->hasActiveShift() => 'day-shift',
+                        $day->absence?->type === 'fortbildung' => 'day-course',
+                        $day->absence !== null => 'day-absence',
+                        default => 'border border-line',
+                    };
+                @endphp
+                <a href="{{ route('shifts.index', ['tag' => $key]) }}" class="flex flex-col items-center gap-1.5"
+                   aria-label="{{ $day->date->isoFormat('dddd, D. MMMM') }}{{ $day->hasActiveShift() ? ', Dienst' : '' }}{{ $day->absence ? ', '.$day->absence->label() : '' }}">
+                    <span class="text-[13px] {{ $isToday ? 'font-bold' : 'text-muted' }}">{{ $day->date->isoFormat('dd') }}</span>
+                    <span class="day {{ $classes }} {{ $isToday ? 'day-today' : '' }}">{{ $day->date->day }}</span>
+                </a>
+            @endforeach
+        </section>
+
+        <section class="card flex flex-col gap-3">
+            <div class="flex items-end justify-between gap-3">
+                <div class="flex flex-col gap-1">
+                    <span class="text-sm text-muted">Dienste im {{ $today->isoFormat('MMMM') }}</span>
+                    <span class="text-[42px] leading-none font-extrabold tracking-tight tabular-nums" data-count="{{ $monthCount }}">{{ $monthCount }}</span>
+                </div>
+                <span class="pb-1 text-sm font-semibold whitespace-nowrap">{{ ShiftType::formatDuration($monthMinutes) }} angerechnet</span>
+            </div>
+            <div class="flex h-2 rounded bg-soft" role="img" aria-label="{{ $monthDone }} von {{ $monthCount }} Diensten geleistet">
+                <span class="bar-fill rounded bg-brand" style="width: {{ $monthCount ? round($monthDone / $monthCount * 100) : 0 }}%"></span>
+            </div>
+            <span class="text-sm text-muted">{{ $monthDone }} von {{ $monthCount }} vorbei · Jahr {{ $today->year }}: {{ $yearCount }} Dienste, {{ ShiftType::formatDuration($yearMinutes) }} angerechnet</span>
+        </section>
+
+        <section class="list">
+            <a href="{{ route('absences.index') }}" class="row">
+                <span class="text-[15px] font-semibold">Abwesenheiten</span>
+                <span class="ml-auto text-[15px] text-muted">
+                    @if ($nextAbsence)
+                        {{ $nextAbsence->label() }} {{ $nextAbsence->starts_on->lte($today) ? 'bis '.$nextAbsence->ends_on->isoFormat('D.M.') : 'ab '.$nextAbsence->starts_on->isoFormat('D.M.') }}
+                    @else
+                        keine geplant
+                    @endif
+                </span>
+                @include('partials.chevron')
+            </a>
+            <a href="{{ route('settings.index') }}#abo" class="row">
+                <span class="text-[15px] font-semibold">Kalender-Abo</span>
+                <span class="ml-auto text-[15px] text-muted">für Kalender und Familie</span>
+                @include('partials.chevron')
+            </a>
+        </section>
+    </main>
+@endsection

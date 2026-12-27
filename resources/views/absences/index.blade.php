@@ -1,0 +1,85 @@
+@extends('layouts.app')
+
+@section('title', 'Abwesenheiten')
+
+@php use App\Models\Absence; @endphp
+
+@section('content')
+    @include('partials.page-header', ['title' => 'Abwesenheiten', 'lead' => 'Urlaub, Krankheit, Lehrgang und Freischichten.'])
+
+    <main class="flex flex-col gap-4">
+        <form method="POST" class="card flex flex-col gap-3.5" id="formular"
+              action="{{ $editing ? route('absences.update', $editing->id) : route('absences.store') }}">
+            @csrf
+            @if ($editing) @method('PUT') @endif
+            <h2 class="text-lg">{{ $editing ? 'Abwesenheit ändern' : 'Abwesenheit eintragen' }}</h2>
+
+            <div>
+                <label class="label" for="type">Art</label>
+                <select class="field" id="type" name="type">
+                    @foreach (Absence::TYPES as $key => $label)
+                        <option value="{{ $key }}" @selected(old('type', $editing?->type) === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                @error('type') <p class="error">{{ $message }}</p> @enderror
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="label" for="starts_on">Von</label>
+                    <input class="field" id="starts_on" name="starts_on" type="date" required value="{{ old('starts_on', $editing?->starts_on->format('Y-m-d')) }}">
+                    @error('starts_on') <p class="error">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="label" for="ends_on">Bis</label>
+                    <input class="field" id="ends_on" name="ends_on" type="date" required value="{{ old('ends_on', $editing?->ends_on->format('Y-m-d')) }}">
+                    @error('ends_on') <p class="error">{{ $message }}</p> @enderror
+                </div>
+            </div>
+            <label class="flex items-center gap-3 text-[15px] font-semibold">
+                <input class="size-5 accent-[var(--wb-fg)]" type="checkbox" name="overnight" value="1" @checked(old('overnight', $editing?->overnight))>
+                <span>Lehrgang mit Übernachtung <span class="block text-sm font-normal text-muted">Gilt nur für Lehrgänge. Die Stunden bleiben gleich.</span></span>
+            </label>
+            <div>
+                <label class="label" for="note">Notiz <span class="font-normal text-muted">(freiwillig)</span></label>
+                <input class="field" id="note" name="note" type="text" maxlength="500" value="{{ old('note', $editing?->note) }}">
+                @error('note') <p class="error">{{ $message }}</p> @enderror
+            </div>
+            <div class="flex gap-2">
+                <button class="btn flex-1" type="submit">Speichern</button>
+                @if ($editing)
+                    <a class="btn-quiet h-12!" href="{{ route('absences.index') }}">Abbrechen</a>
+                @endif
+            </div>
+        </form>
+
+        @foreach (['Geplant und laufend' => $upcoming, 'Vergangen' => $past] as $heading => $list)
+            @continue($list->isEmpty() && $heading === 'Vergangen')
+            <h2 class="mx-1 mt-1">{{ $heading }}</h2>
+            <section class="list">
+                @forelse ($list as $absence)
+                    <div class="row flex-wrap">
+                        <span class="flex min-w-0 flex-col gap-px">
+                            <span class="text-[15px] font-bold">{{ $absence->label() }}</span>
+                            <span class="text-sm text-muted">
+                                {{ $absence->starts_on->isoFormat('D.M.YYYY') }}@if (! $absence->starts_on->equalTo($absence->ends_on)) – {{ $absence->ends_on->isoFormat('D.M.YYYY') }}@endif
+                                · trifft {{ $hits[$absence->id] }} {{ $hits[$absence->id] === 1 ? 'Dienst' : 'Dienste' }}
+                            </span>
+                            @if ($absence->note)
+                                <span class="text-sm">{{ $absence->note }}</span>
+                            @endif
+                        </span>
+                        <span class="ml-auto flex gap-2">
+                            <a class="btn-quiet" href="{{ route('absences.index', ['bearbeiten' => $absence->id]) }}#formular">Ändern</a>
+                            <form method="POST" action="{{ route('absences.destroy', $absence->id) }}" onsubmit="return confirm('Abwesenheit löschen?')">
+                                @csrf @method('DELETE')
+                                <button class="btn-danger" type="submit">Löschen</button>
+                            </form>
+                        </span>
+                    </div>
+                @empty
+                    <p class="py-4 text-[15px] text-muted">Keine Abwesenheit geplant.</p>
+                @endforelse
+            </section>
+        @endforeach
+    </main>
+@endsection

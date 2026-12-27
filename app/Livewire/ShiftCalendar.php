@@ -1,0 +1,301 @@
+<?php
+
+namespace App\Livewire;
+
+use App\Models\Shift;
+use App\Models\User;
+use App\Schedule\PlannedShift;
+use App\Schedule\Schedule;
+use App\Schedule\WallClock;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+
+class ShiftCalendar extends Component
+{
+    #[Url(as: 'monat')]
+    public string $month = '';
+
+    #[Url(as: 'tag')]
+    public ?string $selected = null;
+
+    /** null: kein Formular, "new": neuer Dienst, sonst Schlüssel des bearbeiteten Dienstes. */
+    public ?string $editing = null;
+
+    public ?int $typeId = null;
+
+    public string $start = '';
+
+    public string $hours = '';
+
+    public string $credited = '';
+
+    public string $note = '';
+
+    public function mount(): void
+    {
+        if ($this->selected !== null && ! $this->validDate($this->selected)) {
+            $this->selected = null;
+        }
+
+        if (! preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $this->month)) {
+            $this->month = $this->selected ? substr($this->selected, 0, 7) : now()->format('Y-m');
+        }
+
+        if ($this->selected && request()->boolean('neu')) {
+            $this->startAdd();
+        }
+    }
+
+    public function previousMonth(): void
+    {
+        $this->showMonth($this->firstOfMonth()->subMonth());
+    }
+
+    public function nextMonth(): void
+    {
+        $this->showMonth($this->firstOfMonth()->addMonth());
+    }
+
+    public function goToToday(): void
+    {
+        $this->showMonth(CarbonImmutable::today());
+        $this->selected = now()->format('Y-m-d');
+    }
+
+    public function selectDay(string $date): void
+    {
+        if (! $this->validDate($date)) {
+            return;
+        }
+
+        $this->selected = $this->selected === $date ? null : $date;
+        $this->resetForm();
+    }
+
+    public function showDay(string $date): void
+    {
+        if (! $this->validDate($date)) {
+            return;
+        }
+
+        $this->month = substr($date, 0, 7);
+        $this->selected = $date;
+        $this->resetForm();
+    }
+
+    public function startAdd(): void
+    {
+        $this->selected ??= now()->format('Y-m-d');
+        $this->resetForm();
+        $this->editing = 'new';
+        $this->typeId = $this->user()->shiftTypes()->active()->value('id');
+        $this->updatedTypeId();
+    }
+
+    public function startEdit(string $key): void
+    {
+        $shift = $this->find($key);
+
+        if (! $shift) {
+            return;
+        }
+
+        $this->resetForm();
+        $this->editing = $key;
+        $this->typeId = $shift->type->id;
+        $this->start = $shift->startsAt->format('H:i');
+        $this->hours = $this->formatHours($shift->minutes());
+        $this->credited = $this->formatHours($shift->credited());
+        $this->note = (string) $shift->note();
+    }
+
+    /** Eine andere Dienstart bringt ihre üblichen Zeiten mit. */
+    public function updatedTypeId(): void
+    {
+        $type = $this->typeId ? $this->user()->shiftTypes()->find($this->typeId) : null;
+
+        if ($type) {
+            $this->start = $type->starts_at;
+            $this->hours = $this->formatHours($type->duration_minutes);
+            $this->credited = $this->formatHours($type->credited_minutes);
+        }
+    }
+
+    public function cancelForm(): void
+    {
+        $this->resetForm();
+    }
+
+    public function save(): void
+    {
+        if ($this->editing === null || $this->selected === null) {
+            return;
+        }
+
+        $this->hours = str_replace(',', '.', trim($this->hours));
+        $this->credited = str_replace(',', '.', trim($this->credited));
+
+        $this->validate([
+            'typeId' => ['required', Rule::exists('shift_types', 'id')->where('user_id', $this->user()->id)],
+            'start' => ['required', 'date_format:H:i'],
+            'hours' => ['required', 'numeric', 'min:0.25', 'max:72'],
+            'credited' => ['required', 'numeric', 'min:0', 'max:72'],
+            'note' => ['nullable', 'string', 'max:500'],
+        ], [], [
+            'typeId' => 'Dienstart',
+            'start' => 'Beginn',
+            'hours' => 'Dauer',
+            'credited' => 'Angerechnet',
+            'note' => 'Notiz',
+        ]);
+
+        $date = CarbonImmutable::parse($this->selected);
+        [$startsAt, $endsAt] = WallClock::span($date, $this->start, (int) round(((float) $this->hours) * 60));
+
+        $values = [
+            'shift_type_id' => $this->typeId,
+            'date' => $date,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+            'credited_minutes' => (int) round(((float) $this->credited) * 60),
+            'note' => trim($this->note) ?: null,
+        ];
+
+        if ($this->editing === 'new') {
+            $this->user()->shifts()->create($values + ['origin' => Shift::ORIGIN_MANUAL]);
+        } elseif ($shift = $this->find($this->editing)) {
+            if ($shift->record) {
+                $shift->record->update($values);
+            } else {
+                // Geänderter Regeldienst: ein eigener Datensatz ersetzt ihn an diesem Tag.
+                $this->user()->shifts()->create($values + ['origin' => Shift::ORIGIN_RULE]);
+            }
+        }
+
+        $this->resetForm();
+    }
+
+    /** Dienst fällt aus: Regeldienste werden als entfallen markiert, eigene gelöscht. */
+    public function cancelShift(string $key): void
+    {
+        $shift = $this->find($key);
+
+        if (! $shift) {
+            return;
+        }
+
+        if (! $shift->fromRule()) {
+            $shift->record?->delete();
+        } elseif ($shift->record) {
+            $shift->record->update(['status' => Shift::STATUS_CANCELLED]);
+        } else {
+            $this->user()->shifts()->create([
+                'shift_type_id' => $shift->type->id,
+                'date' => $shift->date,
+                'starts_at' => $shift->startsAt,
+                'ends_at' => $shift->endsAt,
+                'credited_minutes' => $shift->credited(),
+                'origin' => Shift::ORIGIN_RULE,
+                'status' => Shift::STATUS_CANCELLED,
+            ]);
+        }
+
+        $this->resetForm();
+    }
+
+    /** Zurück zur Rotationsregel: die Abweichung dieses Tages wird verworfen. */
+    public function restoreRule(string $key): void
+    {
+        $shift = $this->find($key);
+
+        if ($shift?->record && $shift->fromRule()) {
+            $shift->record->delete();
+        }
+
+        $this->resetForm();
+    }
+
+    public function render(): View
+    {
+        $first = $this->firstOfMonth();
+        $last = $first->endOfMonth()->startOfDay();
+        $schedule = Schedule::for($this->user());
+        $now = CarbonImmutable::now();
+
+        $days = $schedule->days($first->startOfWeek(), $last->endOfWeek()->startOfDay());
+        $monthShifts = [];
+
+        foreach ($days as $day) {
+            if ($day->date->isSameMonth($first)) {
+                array_push($monthShifts, ...$day->activeShifts());
+            }
+        }
+
+        return view('livewire.shift-calendar', [
+            'first' => $first,
+            'today' => $now->startOfDay(),
+            'days' => $days,
+            'monthCount' => count($monthShifts),
+            'monthMinutes' => array_sum(array_map(fn (PlannedShift $s) => $s->credited(), $monthShifts)),
+            'selectedDay' => $this->selected ? $schedule->day(CarbonImmutable::parse($this->selected)) : null,
+            'upcoming' => $schedule->upcoming($now, 5),
+            'types' => $this->user()->shiftTypes()->active()->get(),
+        ]);
+    }
+
+    private function find(string $key): ?PlannedShift
+    {
+        if ($this->selected === null) {
+            return null;
+        }
+
+        $day = Schedule::for($this->user())->day(CarbonImmutable::parse($this->selected));
+
+        foreach ($day->shifts as $shift) {
+            if ($shift->key() === $key) {
+                return $shift;
+            }
+        }
+
+        return null;
+    }
+
+    private function showMonth(CarbonImmutable $date): void
+    {
+        $this->month = $date->format('Y-m');
+        $this->selected = null;
+        $this->resetForm();
+    }
+
+    private function resetForm(): void
+    {
+        $this->reset('editing', 'typeId', 'start', 'hours', 'credited', 'note');
+        $this->resetValidation();
+    }
+
+    private function firstOfMonth(): CarbonImmutable
+    {
+        return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $this->month)
+            ? CarbonImmutable::parse($this->month.'-01')
+            : CarbonImmutable::today()->startOfMonth();
+    }
+
+    private function validDate(string $date): bool
+    {
+        return (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) && checkdate((int) substr($date, 5, 2), (int) substr($date, 8, 2), (int) substr($date, 0, 4));
+    }
+
+    private function formatHours(int $minutes): string
+    {
+        return rtrim(rtrim(number_format($minutes / 60, 2, '.', ''), '0'), '.');
+    }
+
+    private function user(): User
+    {
+        return Auth::user();
+    }
+}

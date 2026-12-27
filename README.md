@@ -1,0 +1,54 @@
+# workbuddy
+
+Dienste, Ruhezeiten und Überstunden im Blick. Eine persönliche Dienstzeit-App für den Einsatzdienst bei der Feuerwehr, gebaut als installierbare Web-App (PWA).
+
+## Stand: Ausbaustufe 1
+
+- Anmeldung mit E-Mail und Passwort, Konten nur per Befehl, keine Selbstregistrierung
+- Dienstarten mit Beginn, Dauer und getrennt geführter angerechneter Arbeitszeit
+- Rotationsregel mit Muster, erstem Tag und Gültig-ab-Datum; einzelne Tage lassen sich im Kalender ändern oder als entfallen markieren
+- Monatskalender, Startseite mit nächstem Dienst und Wochenübersicht
+- Abwesenheiten: Urlaub, BU-Tag, Krank, Lehrgang (auch mit Übernachtung), Freischicht
+- Eigenes Kalender-Abo (ICS) mit geheimem Link
+- Uniform-Designs Blau, Sand und Rot, jeweils hell und dunkel
+
+Noch nicht enthalten: Stundenkonto und Prognose, Rückblick, Nachweisprüfung, Erfassen ohne Netz, zweiter Faktor bei der Anmeldung, Übernahme aus Supershift.
+
+## Technik
+
+Laravel 13, Livewire 4, Tailwind 4, PHP ab 8.3. Lokal SQLite, auf dem Server MariaDB.
+
+Alle Zeiten sind Ortszeit (`APP_TIMEZONE`, Vorgabe Europe/Berlin). Ein Dienst geht nach der Uhr an der Wand, also auch bei Zeitumstellung von 07:00 bis 07:00.
+
+## Lokal starten
+
+```sh
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate --seed   # legt das erfundene Konto demo@example.com / beispiel-passwort-1 an
+npm install
+npm run build                # oder: npm run dev
+php artisan serve
+```
+
+Eigenes Konto anlegen:
+
+```sh
+php artisan workbuddy:benutzer
+```
+
+## Tests
+
+```sh
+php artisan test
+```
+
+## Annahmen und Daten
+
+Die Vorbelegung neuer Konten steht in `config/workbuddy.php` und ist in der App änderbar. Ins Repository gehören keine echten Dienst- oder Personaldaten; Tests und Beispielkonto verwenden erfundene Werte.
+
+## Server
+
+Siehe [docs/deployment.md](docs/deployment.md).
