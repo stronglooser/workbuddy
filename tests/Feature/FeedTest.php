@@ -38,8 +38,8 @@ class FeedTest extends TestCase
         $ics = $response->getContent();
         $this->assertStringContainsString("BEGIN:VCALENDAR\r\n", $ics);
         $this->assertStringContainsString('X-WR-CALNAME:Dienste Alex', $ics);
-        $this->assertStringContainsString('DTSTART;TZID=Europe/Berlin:20260311T070000', $ics);
-        $this->assertStringContainsString('DTEND;TZID=Europe/Berlin:20260312T070000', $ics);
+        $this->assertStringContainsString('DTSTART;TZID=Europe/Berlin:20260311T073000', $ics);
+        $this->assertStringContainsString('DTEND;TZID=Europe/Berlin:20260312T073000', $ics);
         $this->assertStringContainsString('SUMMARY:24 h Dienst', $ics);
         $this->assertStringNotContainsString('DTSTART;TZID=Europe/Berlin:20260312T', $ics);
     }
@@ -66,9 +66,9 @@ class FeedTest extends TestCase
         $this->assertStringContainsString('DTEND;VALUE=DATE:20260315', $ics);
         $this->assertStringContainsString('SUMMARY:Urlaub', $ics);
         $this->assertStringContainsString('DESCRIPTION:Berge\; Hütte\, Schnee', $ics);
-        $this->assertStringNotContainsString('20260313T070000', $ics);
+        $this->assertStringNotContainsString('20260313T073000', $ics);
         $this->assertStringNotContainsString('20260317T070000', $ics);
-        $this->assertStringContainsString('20260315T070000', $ics);
+        $this->assertStringContainsString('20260315T073000', $ics);
     }
 
     public function test_long_lines_are_folded_to_75_bytes(): void
