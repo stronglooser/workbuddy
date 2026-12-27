@@ -14,7 +14,13 @@
             @endphp
             <section class="card flex flex-col gap-3" wire:key="group-{{ $group['key'] }}">
                 <div class="flex flex-col gap-px">
-                    <h3 class="break-words">{{ $group['title'] }}</h3>
+                    <h3 class="flex items-center gap-2 break-words">
+                        @if ($group['color'])
+                            {{-- Farbe des Symbols aus der Datei, keine Farbe des Designs. --}}
+                            <span class="size-4 flex-none rounded-full border border-line" style="background: {{ $group['color'] }}" aria-hidden="true"></span>
+                        @endif
+                        {{ $group['title'] }}
+                    </h3>
                     <span class="text-sm text-muted">
                         {{ count($group['events']) === 1 ? '1 Termin' : count($group['events']).' Termine' }}
                         · {{ $first->firstDay()->isoFormat('D.M.YYYY') }}@if (! $first->firstDay()->equalTo($last->firstDay())) bis {{ $last->firstDay()->isoFormat('D.M.YYYY') }}@endif

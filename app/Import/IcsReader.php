@@ -32,7 +32,7 @@ final class IcsReader
         $content = preg_replace('/\n[ \t]/', '', $content);
 
         if (! str_contains($content, 'BEGIN:VCALENDAR')) {
-            throw new UnreadableCalendar('Das ist keine Kalenderdatei (.ics).');
+            throw new UnreadableCalendar('Das ist weder eine PDF aus Supershift noch eine Kalenderdatei (.ics).');
         }
 
         $events = [];

@@ -18,6 +18,10 @@ final class ImportedEvent
         public readonly bool $allDay,
         public readonly ?string $description = null,
         public readonly bool $recurring = false,
+        /** Farbe des Symbols (#rrggbb), wenn der Termin aus einer Supershift-PDF stammt. */
+        public readonly ?string $color = null,
+        /** Eigene Gruppe statt des Titels, wenn mehrere Symbole gleich heißen. */
+        public readonly ?string $group = null,
     ) {}
 
     /** Kurzer, stabiler Schlüssel: derselbe Termin bekommt bei jedem Einlesen denselben. */
@@ -29,7 +33,7 @@ final class ImportedEvent
     /** Schlüssel der Gruppe: alle Termine mit gleichem Titel. */
     public function groupKey(): string
     {
-        return substr(hash('sha256', mb_strtolower($this->title)), 0, 16);
+        return substr(hash('sha256', $this->group ?? mb_strtolower($this->title)), 0, 16);
     }
 
     public function minutes(): int
