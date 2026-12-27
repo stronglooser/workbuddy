@@ -150,6 +150,35 @@ class YearAccountTest extends TestCase
         $this->assertSame(1, $user->planExceptions()->count());
     }
 
+    public function test_yearly_plan_counts_for_vacation_while_the_calendar_shows_the_other_rule(): void
+    {
+        // Mögliche Dienste jeden zweiten Tag ab 2. März, Jahresplan im Sechs-Tage-Muster daneben.
+        config(['workbuddy.defaults.rotation_pattern' => ['24h', null]]);
+        $user = User::factory()->create();
+        (new SetUpNewUser)($user, CarbonImmutable::parse('2026-03-02'));
+        $type = $user->shiftTypes()->where('key', '24h')->value('id');
+        $user->rotationRules()->create([
+            'name' => 'Jahresplan', 'purpose' => 'plan', 'pattern' => [$type, null, $type, null, null, null],
+            'reference_date' => '2026-03-02', 'valid_from' => '2026-03-02',
+        ]);
+        $this->actingAs($user);
+
+        $schedule = Schedule::for($user->fresh());
+        // Der 6. ist nach Jahresplan frei, bleibt aber möglicher Dienst im Kalender.
+        $this->assertTrue($schedule->day(CarbonImmutable::parse('2026-03-06'))->isPossible());
+        $this->assertNull($schedule->planShiftOn(CarbonImmutable::parse('2026-03-06')));
+
+        $absence = $user->absences()->create(['type' => 'urlaub', 'starts_on' => '2026-03-03', 'ends_on' => '2026-03-14']);
+        $dates = array_map(fn ($date) => $date->format('m-d'), YearAccount::countedDates($schedule, $absence));
+        $this->assertSame(['03-04', '03-08', '03-10', '03-14'], $dates);
+
+        // Eine Ausnahme ändert den Jahresplan, nicht die möglichen Dienste.
+        Livewire::test(ShiftCalendar::class, ['selected' => '2026-03-08'])->call('setPlanDay', false);
+        $schedule = Schedule::for($user->fresh());
+        $this->assertNotNull($schedule->ruleShiftOn(CarbonImmutable::parse('2026-03-08')));
+        $this->assertCount(3, YearAccount::countedDates($schedule, $absence));
+    }
+
     public function test_months_after_the_checked_date_are_marked_provisional(): void
     {
         $user = $this->user();

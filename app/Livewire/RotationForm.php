@@ -15,6 +15,8 @@ class RotationForm extends Component
 
     public string $name = 'Regeldienst';
 
+    public string $purpose = RotationRule::PURPOSE_SHIFTS;
+
     public string $validFrom = '';
 
     public string $validUntil = '';
@@ -35,6 +37,7 @@ class RotationForm extends Component
 
         if ($rule) {
             $this->name = $rule->name;
+            $this->purpose = $rule->purpose;
             $this->validFrom = $rule->valid_from->format('Y-m-d');
             $this->validUntil = $rule->valid_until?->format('Y-m-d') ?? '';
             $this->referenceDate = $rule->reference_date->format('Y-m-d');
@@ -67,6 +70,7 @@ class RotationForm extends Component
 
         $this->validate([
             'name' => ['required', 'string', 'max:60'],
+            'purpose' => ['required', 'in:'.implode(',', array_keys(RotationRule::PURPOSES))],
             'validFrom' => ['required', 'date_format:Y-m-d'],
             'validUntil' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:validFrom'],
             'referenceDate' => ['required', 'date_format:Y-m-d'],
@@ -75,6 +79,7 @@ class RotationForm extends Component
             'pattern.*' => ['nullable', 'in:'.implode(',', $typeIds)],
         ], [], [
             'name' => 'Name',
+            'purpose' => 'Aufgabe',
             'validFrom' => 'Gültig ab',
             'validUntil' => 'Gültig bis',
             'referenceDate' => 'Erster Tag des Musters',
@@ -85,6 +90,7 @@ class RotationForm extends Component
 
         $values = [
             'name' => $this->name,
+            'purpose' => $this->purpose,
             'valid_from' => $this->validFrom,
             'valid_until' => $this->validUntil ?: null,
             'reference_date' => $this->referenceDate,
