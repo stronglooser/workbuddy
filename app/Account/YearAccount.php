@@ -127,7 +127,7 @@ final class YearAccount
 
     /**
      * Die Tage, an denen eine Abwesenheit zählt. Urlaub und Krankheit: jede
-     * Schicht des Dienstplans im Zeitraum. Lehrgang: jeder Tag. Ist an der
+     * Schicht des Jahresplans im Zeitraum. Lehrgang: jeder Tag. Ist an der
      * Abwesenheit eine eigene Zahl eingetragen, gilt sie ab dem ersten Tag.
      *
      * @return list<CarbonImmutable>
@@ -151,11 +151,8 @@ final class YearAccount
                 continue;
             }
 
-            foreach ($day->shifts as $shift) {
-                if ($shift->fromRule() && ! $shift->isCancelled()) {
-                    $dates[] = $day->date;
-                    break;
-                }
+            if ($schedule->planShiftOn($day->date) !== null) {
+                $dates[] = $day->date;
             }
         }
 
@@ -361,7 +358,7 @@ final class YearAccount
             if ($absence->type === 'urlaub' && $absence->starts_on->year === $this->year) {
                 $units = count(self::countedDates($this->schedule, $absence));
 
-                if ($absence->units === null && $this->schedule->ruleOn($absence->ends_on)?->isProvisionalOn($absence->ends_on)) {
+                if ($absence->units === null && $this->schedule->planRuleOn($absence->ends_on)?->isProvisionalOn($absence->ends_on)) {
                     $notes[] = "Urlaub ab {$when}: Die Schichten sind vorläufig gezählt, der Jahresplan ist für diese Zeit noch nicht abgeglichen.";
                 }
 

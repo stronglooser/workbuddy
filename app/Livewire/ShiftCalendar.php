@@ -257,7 +257,7 @@ class ShiftCalendar extends Component
 
         $date = CarbonImmutable::parse($this->selected);
         $schedule = Schedule::for($this->user());
-        $rule = $schedule->ruleOn($date);
+        $rule = $schedule->planRuleOn($date);
         $typeId = null;
 
         if ($duty) {
@@ -311,8 +311,8 @@ class ShiftCalendar extends Component
         $selectedDate = $this->selected ? CarbonImmutable::parse($this->selected) : null;
 
         return view('livewire.shift-calendar', [
-            'provisional' => (bool) $schedule->ruleOn($last)?->isProvisionalOn($last),
-            'planDuty' => $selectedDate ? $schedule->ruleShiftOn($selectedDate) !== null : false,
+            'provisional' => (bool) $schedule->planRuleOn($last)?->isProvisionalOn($last),
+            'planDuty' => $selectedDate ? $schedule->planShiftOn($selectedDate) !== null : false,
             'planException' => $selectedDate ? $schedule->exceptionOn($selectedDate) !== null : false,
             'holidays' => $holidays,
             'wishes' => $this->user()->freeWishes()

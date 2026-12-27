@@ -3,7 +3,7 @@
 @section('title', 'Rotationsregel')
 
 @section('content')
-    @include('partials.page-header', ['title' => 'Rotationsregel', 'back' => route('settings.index'), 'lead' => 'Der Rhythmus füllt den Kalender. Einzelne Tage änderst du im Kalender.'])
+    @include('partials.page-header', ['title' => 'Rotationsregel', 'back' => route('settings.index'), 'lead' => 'Eine Regel für die möglichen Dienste im Kalender, eine für den Jahresplan, nach dem Urlaub und Krankheit zählen.'])
 
     <main class="flex flex-col gap-4">
         <section class="list">
@@ -11,10 +11,11 @@
                 <div class="row flex-wrap">
                     <span class="flex min-w-0 flex-col gap-px">
                         <span class="text-[15px] font-bold">{{ $rule->name }}</span>
+                        <span class="text-sm font-semibold">{{ \App\Models\RotationRule::PURPOSES[$rule->purpose] ?? $rule->purpose }}</span>
                         <span class="text-sm text-muted">
                             ab {{ $rule->valid_from->isoFormat('D.M.YYYY') }}@if ($rule->valid_until) bis {{ $rule->valid_until->isoFormat('D.M.YYYY') }}@endif
                             · {{ collect($rule->pattern)->map(fn ($id) => $id === null ? 'frei' : ($types->get($id)?->short ?? '?'))->implode(' · ') }}
-                            · {{ $rule->confirm_required ? 'Dienste werden bestätigt' : 'jeder Rhythmustag ist Dienst' }}
+                            @if (! $rule->isPlan()) · {{ $rule->confirm_required ? 'Dienste werden bestätigt' : 'jeder Rhythmustag ist Dienst' }} @endif
                         </span>
                     </span>
                     <span class="ml-auto flex gap-2">

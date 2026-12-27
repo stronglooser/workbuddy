@@ -115,14 +115,47 @@ final class Schedule
     }
 
     /**
-     * Der Dienst, den der Jahresdienstplan an diesem Tag vorsieht: nach dem
-     * Muster der Rotationsregel, es sei denn, der Tag ist als Ausnahme hinterlegt.
+     * Der mögliche oder feste Dienst nach der Rotationsregel für Dienste. Führt
+     * der Benutzer keinen eigenen Jahresplan, ist diese Regel zugleich der
+     * Jahresplan, und dessen Ausnahmetage gelten auch hier.
      */
     public function ruleShiftOn(CarbonImmutable $date): ?PlannedShift
     {
         $rule = $this->ruleOn($date);
-        $exception = $this->exceptions()->get($date->format('Y-m-d'));
+        $exception = $this->separatePlanOn($date) ? null : $this->exceptionOn($date);
 
+        return $this->shiftFrom($date, $rule, $exception);
+    }
+
+    /**
+     * Der Dienst, den der fiktive Jahresdienstplan an diesem Tag vorsieht:
+     * Muster der Jahresplan-Regel, es sei denn, der Tag ist als Ausnahme hinterlegt.
+     * Grundlage für Urlaub und Krankheit.
+     */
+    public function planShiftOn(CarbonImmutable $date): ?PlannedShift
+    {
+        return $this->shiftFrom($date, $this->planRuleOn($date), $this->exceptionOn($date));
+    }
+
+    /** Die Regel für mögliche Dienste an diesem Tag. */
+    public function ruleOn(CarbonImmutable $date): ?RotationRule
+    {
+        return $this->rules()->first(fn (RotationRule $rule) => ! $rule->isPlan() && $rule->appliesOn($date));
+    }
+
+    /** Die Regel des Jahresplans an diesem Tag; ohne eigenen Jahresplan die Regel für Dienste. */
+    public function planRuleOn(CarbonImmutable $date): ?RotationRule
+    {
+        return $this->separatePlanOn($date) ?? $this->ruleOn($date);
+    }
+
+    private function separatePlanOn(CarbonImmutable $date): ?RotationRule
+    {
+        return $this->rules()->first(fn (RotationRule $rule) => $rule->isPlan() && $rule->appliesOn($date));
+    }
+
+    private function shiftFrom(CarbonImmutable $date, ?RotationRule $rule, ?PlanException $exception): ?PlannedShift
+    {
         $typeId = $exception ? $exception->shift_type_id : $rule?->shiftTypeIdOn($date);
         $type = $typeId ? $this->types()->get($typeId) : null;
 
@@ -135,11 +168,6 @@ final class Schedule
         $status = ($rule?->confirm_required ?? true) ? Shift::STATUS_POSSIBLE : Shift::STATUS_PLANNED;
 
         return new PlannedShift($date, $type, $start, $end, Shift::ORIGIN_RULE, $status, $type->credited_minutes);
-    }
-
-    public function ruleOn(CarbonImmutable $date): ?RotationRule
-    {
-        return $this->rules()->first(fn (RotationRule $rule) => $rule->appliesOn($date));
     }
 
     public function exceptionOn(CarbonImmutable $date): ?PlanException

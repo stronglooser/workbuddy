@@ -7,6 +7,23 @@
         @error('name') <p class="error">{{ $message }}</p> @enderror
     </div>
 
+    <div>
+        <label class="label" for="rule-purpose">Aufgabe</label>
+        <select class="field" id="rule-purpose" wire:model.live="purpose">
+            @foreach (\App\Models\RotationRule::PURPOSES as $key => $label)
+                <option value="{{ $key }}">{{ $label }}</option>
+            @endforeach
+        </select>
+        <p class="mt-1.5 text-sm text-muted">
+            @if ($purpose === 'plan')
+                Der Jahresplan erscheint nicht im Kalender. Nach ihm zählt die App die Schichten bei Urlaub und Krankheit.
+            @else
+                Diese Tage zeigt der Kalender als mögliche Dienste. Ohne eigenen Jahresplan zählen sie auch bei Urlaub und Krankheit.
+            @endif
+        </p>
+        @error('purpose') <p class="error">{{ $message }}</p> @enderror
+    </div>
+
     <div class="grid grid-cols-2 gap-3">
         <div>
             <label class="label" for="rule-from">Gültig ab</label>
