@@ -114,7 +114,7 @@
                     </section>
                 @endforeach
                 <button class="btn" type="submit">Auswahl übernehmen</button>
-                <p class="mx-1 text-sm text-muted">Dienste kommen mit den Stempelzeiten und den angerechneten Stunden aus dem Nachweis. Einsätze stehen danach als Notiz am Dienst.</p>
+                <p class="mx-1 text-sm text-muted">Dienste kommen mit den Stempelzeiten und den angerechneten Stunden aus dem Nachweis. Einsätze stehen als Notiz am Dienst und im <a class="font-semibold underline" href="{{ route('review.index', ['jahr' => $statement->from->year]) }}">Rückblick</a>.</p>
             </form>
         @endif
 
