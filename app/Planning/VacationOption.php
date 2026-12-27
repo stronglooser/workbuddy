@@ -28,6 +28,14 @@ final class VacationOption
         public readonly array $dropped,
     ) {}
 
+    /**
+     * Einmal gerechnete Kennzahlen. Der Planer vergleicht tausende Varianten
+     * miteinander; ohne diesen Merker rechnet jede Abfrage die Tage neu.
+     *
+     * @var array<string, int>
+     */
+    private array $memo = [];
+
     public function shiftCount(): int
     {
         return count($this->shifts);
@@ -42,7 +50,7 @@ final class VacationOption
     /** Kalendertage am Stück, an denen laut Jahresplan kein Dienst beginnt. */
     public function freeDays(): int
     {
-        return self::span($this->freeFrom, $this->freeTo);
+        return $this->memo['free'] ??= self::span($this->freeFrom, $this->freeTo);
     }
 
     public function buDaysBefore(): int
@@ -57,19 +65,23 @@ final class VacationOption
 
     public function buDays(): int
     {
-        return $this->buDaysBefore() + $this->buDaysAfter();
+        return $this->memo['bu'] ??= $this->buDaysBefore() + $this->buDaysAfter();
     }
 
     /** Samstage und Sonntage in der freien Zeit. */
     public function weekendDays(): int
     {
+        if (isset($this->memo['weekend'])) {
+            return $this->memo['weekend'];
+        }
+
         $count = 0;
 
         for ($date = $this->freeFrom; $date->lte($this->freeTo); $date = $date->addDay()) {
             $count += $date->isoWeekday() >= 6 ? 1 : 0;
         }
 
-        return $count;
+        return $this->memo['weekend'] = $count;
     }
 
     /** Ist diese Variante bei gleichem Einsatz mindestens so gut wie die andere und irgendwo besser? */

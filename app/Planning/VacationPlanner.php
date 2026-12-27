@@ -29,6 +29,12 @@ final class VacationPlanner
     /** @var array<string, bool> Y-m-d => Planschicht an diesem Tag */
     private array $plan = [];
 
+    /** @var array<string, ?CarbonImmutable> gemerkte Nachbarschichten, Schlüssel Richtung und Y-m-d */
+    private array $neighbours = [];
+
+    /** @var array<string, ?VacationOption> schon gebaute Vorschläge, Schlüssel erste Schicht, Schichten, BU davor, BU danach */
+    private array $built = [];
+
     /** @var Collection<int, Absence>|null */
     private ?Collection $absences = null;
 
@@ -187,6 +193,7 @@ final class VacationPlanner
         }
 
         $this->absences = null;
+        $this->built = [];
     }
 
     /**
@@ -372,6 +379,15 @@ final class VacationPlanner
 
     private function build(CarbonImmutable $first, int $shifts, int $buBefore, int $buAfter): ?VacationOption
     {
+        $key = $first->format('Y-m-d')."-{$shifts}-{$buBefore}-{$buAfter}";
+
+        return array_key_exists($key, $this->built)
+            ? $this->built[$key]
+            : $this->built[$key] = $this->assemble($first, $shifts, $buBefore, $buAfter);
+    }
+
+    private function assemble(CarbonImmutable $first, int $shifts, int $buBefore, int $buAfter): ?VacationOption
+    {
         if ($shifts < 1 || $buBefore < 0 || $buAfter < 0) {
             return null;
         }
@@ -466,6 +482,24 @@ final class VacationPlanner
 
     private function lastPlanBefore(CarbonImmutable $date): ?CarbonImmutable
     {
+        $key = '<'.$date->format('Y-m-d');
+
+        return array_key_exists($key, $this->neighbours)
+            ? $this->neighbours[$key]
+            : $this->neighbours[$key] = $this->searchPlanBefore($date);
+    }
+
+    private function nextPlanAfter(CarbonImmutable $date): ?CarbonImmutable
+    {
+        $key = '>'.$date->format('Y-m-d');
+
+        return array_key_exists($key, $this->neighbours)
+            ? $this->neighbours[$key]
+            : $this->neighbours[$key] = $this->searchPlanAfter($date);
+    }
+
+    private function searchPlanBefore(CarbonImmutable $date): ?CarbonImmutable
+    {
         for ($i = 1; $i <= 62; $i++) {
             if ($this->isPlanDay($date->subDays($i))) {
                 return $date->subDays($i);
@@ -475,7 +509,7 @@ final class VacationPlanner
         return null;
     }
 
-    private function nextPlanAfter(CarbonImmutable $date): ?CarbonImmutable
+    private function searchPlanAfter(CarbonImmutable $date): ?CarbonImmutable
     {
         for ($i = 1; $i <= 62; $i++) {
             if ($this->isPlanDay($date->addDays($i))) {
