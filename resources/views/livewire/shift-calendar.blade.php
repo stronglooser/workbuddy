@@ -88,7 +88,7 @@
             @if ($holiday = $holidays[$selected] ?? null)
                 <p class="flex flex-wrap items-center gap-2 text-[15px]">
                     <span class="chip bg-soft">{{ $holiday->name }}</span>
-                    <a class="text-muted underline" href="{{ route('rules.show') }}#feiertage">{{ $holiday->credited ? ShiftType::formatDuration($holidayMinutes).' Gutschrift auf dem Jahreskonto' : 'ohne Gutschrift, kein Wochenfeiertag' }}</a>
+                    <a class="text-muted underline" href="{{ route('rules.show') }}#feiertage">{{ $holiday->credited ? ShiftType::formatDuration($holidayMinutes).' Gutschrift auf dem Jahreskonto' : 'ohne Gutschrift an diesem Wochentag' }}</a>
                 </p>
             @endif
 

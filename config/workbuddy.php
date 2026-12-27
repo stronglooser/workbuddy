@@ -15,9 +15,9 @@ return [
     'defaults' => [
         'shift_types' => [
             // duration_minutes: Anwesenheit, credited_minutes: angerechnete Arbeitszeit.
-            // Beginn 07:30 beim 24-Stunden-Dienst und 07:00 beim Tagesdienst sind Annahmen; die Regeln nennen nur den Verfüger (06:30 bis 08:30).
+            // Die Regeln nennen nur den Verfüger (06:30 bis 08:30). Dienstwechsel 07:30 und Tagesdienst 07:30 bis 16:15 mit 8 h entsprechen den Zeitnachweisen.
             ['key' => '24h', 'name' => '24 h Dienst', 'short' => '24', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 960],
-            ['key' => 'tag', 'name' => 'Tagesdienst', 'short' => 'T', 'starts_at' => '07:00', 'duration_minutes' => 480, 'credited_minutes' => 480],
+            ['key' => 'tag', 'name' => 'Tagesdienst', 'short' => 'T', 'starts_at' => '07:30', 'duration_minutes' => 525, 'credited_minutes' => 480],
             // Geteilter Dienst: angerechnet wird die bewertete Zeit nach Rahmendienstplan, je Dienst einzutragen.
             ['key' => 'split', 'name' => 'Splitdienst', 'short' => 'S', 'starts_at' => '07:30', 'duration_minutes' => 720, 'credited_minutes' => 720],
             ['key' => 'zusatz', 'name' => 'Zusatzdienst', 'short' => 'Z', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 960],
@@ -68,8 +68,8 @@ return [
             // Feiertage: Gutschrift für alle. Ein Dienst am Feiertag zählt daneben normal, ohne weiteren Zuschlag.
             'holiday_credit_hours' => 16,
             'holiday_worked_extra_hours' => 0,
-            // Letzter Wochentag, an dem ein gesetzlicher Feiertag zählt (5 = Freitag, 6 = Samstag, 7 = Sonntag).
-            'holiday_last_weekday' => 6,
+            // Letzter Wochentag, an dem ein gesetzlicher Feiertag zählt (5 = Freitag, 6 = Samstag, 7 = Sonntag, also jeder Tag).
+            'holiday_last_weekday' => 7,
             // Bundesland für die gesetzlichen Feiertage (Kürzel wie NW), null: nur bundesweite Feiertage.
             'state' => env('WORKBUDDY_STATE', 'NW'),
             'flex_minutes' => 15,

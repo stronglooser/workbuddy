@@ -80,7 +80,12 @@
             'Du gibst sie einmal im Jahr zusammen mit der Urlaubsplanung ab. Eine Garantie gibt es nicht.',
         ], 'Der Urlaubsplaner schlägt BU-Tage passend zum Urlaub vor und zeigt, wie viele Planschichten darauf fallen. Das Stundenkonto zählt mit und meldet, wenn einer nicht an einem Urlaub hängt oder es zu viele werden.', 'Anlage Urlaub'],
 
-        ['feiertage', 'Feiertage', "Für jeden Wochenfeiertag bekommst du {$t('holiday_credit_hours')} Stunden gutgeschrieben, egal ob du Dienst hast.", [
+        ['feiertage', 'Feiertage', "Für jeden Feiertag bekommst du {$t('holiday_credit_hours')} Stunden gutgeschrieben, egal ob du Dienst hast.", [
+            match ($rules->int('holiday_last_weekday')) {
+                5 => 'Gesetzliche Feiertage zählen in deinen Regelwerten von Montag bis Freitag.',
+                6 => 'Gesetzliche Feiertage zählen in deinen Regelwerten von Montag bis Samstag.',
+                default => 'Gesetzliche Feiertage zählen an jedem Wochentag, auch am Sonntag.',
+            },
             'Das gilt auch für Heiligabend, Silvester und Rosenmontag.',
             $rules->number('holiday_worked_extra_hours') > 0
                 ? "Hast du an so einem Tag Dienst, zählt der Dienst zusätzlich ganz normal, und für eine 24-Stunden-Schicht kommen noch einmal {$t('holiday_worked_extra_hours')} Stunden dazu."

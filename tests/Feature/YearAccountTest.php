@@ -61,8 +61,9 @@ class YearAccountTest extends TestCase
         $this->assertSame('Rosenmontag', $days['2026-02-16']->name);
         $this->assertSame('Fronleichnam', $days['2026-06-04']->name);
         $this->assertArrayHasKey('2026-11-01', $days);
-        // Allerheiligen 2026 ist ein Sonntag: kein Wochenfeiertag.
+        // Allerheiligen 2026 ist ein Sonntag: zählt nicht, wenn Feiertage nur bis Samstag gelten.
         $this->assertFalse($days['2026-11-01']->credited);
+        $this->assertTrue(Holidays::forYear(2026, 'NW', [], 7)['2026-11-01']->credited);
         $this->assertTrue($days['2026-12-24']->credited);
         $this->assertArrayNotHasKey('2026-10-31', $days);
 
