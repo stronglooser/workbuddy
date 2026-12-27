@@ -49,6 +49,7 @@ final class Schedule
             ->groupBy(fn (Shift $shift) => $shift->date->format('Y-m-d'));
 
         $absences = $this->user->absences()
+            ->counting()
             ->whereDate('starts_on', '<=', $to->format('Y-m-d'))
             ->whereDate('ends_on', '>=', $from->format('Y-m-d'))
             ->orderBy('starts_on')

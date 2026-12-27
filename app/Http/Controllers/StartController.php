@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Account\YearAccount;
+use App\Planning\WishMonth;
+use App\Regulations\Rulebook;
 use App\Schedule\Schedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -32,7 +34,8 @@ class StartController extends Controller
             'yearCount' => count($yearShifts),
             'yearMinutes' => array_sum(array_map(fn ($shift) => $shift->credited(), $yearShifts)),
             'account' => YearAccount::for($user, $today->year, $today),
-            'nextAbsence' => $user->absences()->whereDate('ends_on', '>=', $today->format('Y-m-d'))->orderBy('starts_on')->first(),
+            'wishMonth' => WishMonth::for($user, WishMonth::planningMonth(Rulebook::for($user), $today), $today),
+            'nextAbsence' => $user->absences()->counting()->whereDate('ends_on', '>=', $today->format('Y-m-d'))->orderBy('starts_on')->first(),
         ]);
     }
 }

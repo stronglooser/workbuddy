@@ -10,6 +10,8 @@ use App\Http\Controllers\RulesController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShiftTypeController;
 use App\Http\Controllers\StartController;
+use App\Http\Controllers\VacationPlannerController;
+use App\Http\Controllers\WishController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
@@ -36,6 +38,15 @@ Route::middleware('auth')->group(function () {
     Route::post('/abwesenheiten', [AbsenceController::class, 'store'])->name('absences.store');
     Route::put('/abwesenheiten/{absence}', [AbsenceController::class, 'update'])->name('absences.update');
     Route::delete('/abwesenheiten/{absence}', [AbsenceController::class, 'destroy'])->name('absences.destroy');
+
+    Route::get('/urlaub', [VacationPlannerController::class, 'index'])->name('vacation.index');
+    Route::post('/urlaub', [VacationPlannerController::class, 'store'])->name('vacation.store');
+
+    Route::get('/wuensche', [WishController::class, 'index'])->name('wishes.index');
+    Route::post('/wuensche', [WishController::class, 'store'])->name('wishes.store');
+    Route::post('/wuensche/einreichen', [WishController::class, 'submit'])->name('wishes.submit');
+    Route::put('/wuensche/{wish}', [WishController::class, 'update'])->name('wishes.update');
+    Route::delete('/wuensche/{wish}', [WishController::class, 'destroy'])->name('wishes.destroy');
 
     Route::get('/einstellungen', [SettingsController::class, 'index'])->name('settings.index');
     Route::put('/einstellungen/design', [SettingsController::class, 'updateDesign'])->name('settings.design');

@@ -8,6 +8,19 @@
     @include('partials.page-header', ['title' => 'Abwesenheiten', 'lead' => 'Urlaub, BU-Tage, Krankheit, Lehrgang und freie Tage.'])
 
     <main class="flex flex-col gap-4">
+        <section class="list">
+            <a href="{{ route('vacation.index') }}" class="row">
+                <span class="text-[15px] font-semibold">Urlaubsplaner</span>
+                <span class="ml-auto text-[15px] text-muted">beste Fenster, BU-Tage</span>
+                @include('partials.chevron')
+            </a>
+            <a href="{{ route('wishes.index') }}" class="row">
+                <span class="text-[15px] font-semibold">Freiwünsche</span>
+                <span class="ml-auto text-[15px] text-muted">vorplanen, auswerten</span>
+                @include('partials.chevron')
+            </a>
+        </section>
+
         <form method="POST" class="card flex flex-col gap-3.5" id="formular"
               action="{{ $editing ? route('absences.update', $editing->id) : route('absences.store') }}">
             @csrf
@@ -22,6 +35,16 @@
                     @endforeach
                 </select>
                 @error('type') <p class="error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label class="label" for="status">Stand</label>
+                <select class="field" id="status" name="status">
+                    @foreach (Absence::STATUSES as $key => $label)
+                        <option value="{{ $key }}" @selected(old('status', $editing?->status ?? Absence::STATUS_APPROVED) === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <p class="mt-1.5 text-sm text-muted">Geplantes und Eingereichtes steht schon im Kalender und zählt im Stundenkonto. Abgelehntes zählt nicht.</p>
+                @error('status') <p class="error">{{ $message }}</p> @enderror
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -58,18 +81,25 @@
             </div>
         </form>
 
-        @foreach (['Geplant und laufend' => $upcoming, 'Vergangen' => $past] as $heading => $list)
-            @continue($list->isEmpty() && $heading === 'Vergangen')
+        @foreach (['Geplant und laufend' => $upcoming, 'Vergangen' => $past, 'Abgelehnt' => $rejected] as $heading => $list)
+            @continue($list->isEmpty() && $heading !== 'Geplant und laufend')
             <h2 class="mx-1 mt-1">{{ $heading }}</h2>
             <section class="list">
                 @forelse ($list as $absence)
                     <div class="row flex-wrap">
                         <span class="flex min-w-0 flex-col gap-px">
-                            <span class="text-[15px] font-bold">{{ $absence->label() }}</span>
+                            <span class="flex flex-wrap items-center gap-2">
+                                <span class="text-[15px] font-bold">{{ $absence->label() }}</span>
+                                @if ($absence->status !== Absence::STATUS_APPROVED)
+                                    @include('partials.status-chip', ['status' => $absence->status, 'label' => $absence->statusLabel()])
+                                @endif
+                            </span>
                             <span class="text-sm text-muted">
                                 {{ $absence->starts_on->isoFormat('D.M.YYYY') }}@if (! $absence->starts_on->equalTo($absence->ends_on)) – {{ $absence->ends_on->isoFormat('D.M.YYYY') }}@endif
                                 @php $count = $counts[$absence->id]; @endphp
-                                @if ($absence->countsShifts())
+                                @if ($absence->status === Absence::STATUS_REJECTED)
+                                    · {{ $absence->calendarDays() }} {{ $absence->calendarDays() === 1 ? 'Tag' : 'Tage' }}
+                                @elseif ($absence->countsShifts())
                                     · {{ $count['units'] }} {{ $count['units'] === 1 ? 'Schicht' : 'Schichten' }}, {{ \App\Models\ShiftType::formatDuration($count['minutes']) }}
                                 @elseif ($absence->countsDays())
                                     · {{ $count['units'] }} {{ $count['units'] === 1 ? 'Tag' : 'Tage' }}, {{ \App\Models\ShiftType::formatDuration($count['minutes']) }}

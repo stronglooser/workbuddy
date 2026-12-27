@@ -354,6 +354,14 @@
         @apply absolute bottom-[5px] left-1/2 h-[3px] w-3 -translate-x-1/2 rounded-full bg-danger;
     }
 
+    /* Freiwunsch: kleiner Punkt oben in der Tagesfläche. */
+    .day-wish {
+        background-image: radial-gradient(circle, var(--wb-warn) 0 3px, transparent 3.5px);
+        background-position: center 2px;
+        background-repeat: no-repeat;
+        background-size: 8px 8px;
+    }
+
     .day-extra::after {
         content: '';
         @apply absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-card bg-accent;
