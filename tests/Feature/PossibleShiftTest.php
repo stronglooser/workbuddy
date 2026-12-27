@@ -59,7 +59,7 @@ class PossibleShiftTest extends TestCase
             ->assertSee('Dienst bestätigen')
             ->call('confirmShift', 'r2026-03-11')
             ->assertSee('1 Dienst')
-            ->assertSee('16 h');
+            ->assertSee("16\u{a0}h");
 
         $record = $this->user->shifts()->sole();
         $this->assertSame(Shift::ORIGIN_RULE, $record->origin);
