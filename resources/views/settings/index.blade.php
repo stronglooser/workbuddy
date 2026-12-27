@@ -28,6 +28,11 @@
                 <span class="ml-auto text-[15px] text-muted">vorplanen, auswerten</span>
                 @include('partials.chevron')
             </a>
+            <a href="{{ route('commute.index') }}" class="row">
+                <span class="text-[15px] font-semibold">Arbeitsfahrten</span>
+                <span class="ml-auto text-[15px] text-muted">für die Steuererklärung</span>
+                @include('partials.chevron')
+            </a>
             <a href="{{ route('rules.edit') }}" class="row">
                 <span class="text-[15px] font-semibold">Regelwerte</span>
                 <span class="ml-auto text-[15px] text-muted">Soll, Urlaub, Feiertage</span>

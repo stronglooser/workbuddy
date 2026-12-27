@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['name', 'short', 'starts_at', 'duration_minutes', 'credited_minutes', 'account', 'sort', 'archived_at'])]
+#[Fillable(['name', 'short', 'starts_at', 'duration_minutes', 'credited_minutes', 'account', 'commute', 'sort', 'archived_at'])]
 class ShiftType extends Model
 {
     public const ACCOUNT_YEAR = 'jahr';
@@ -24,6 +24,7 @@ class ShiftType extends Model
         return [
             'duration_minutes' => 'integer',
             'credited_minutes' => 'integer',
+            'commute' => 'boolean',
             'archived_at' => 'datetime',
         ];
     }

@@ -25,6 +25,7 @@ final class SetUpNewUser
                 'user_id' => $user->id,
                 'key' => $type['key'],
                 'account' => $type['account'] ?? ShiftType::ACCOUNT_YEAR,
+                'commute' => $type['commute'] ?? true,
                 'name' => $type['name'],
                 'short' => $type['short'],
                 'starts_at' => $type['starts_at'],

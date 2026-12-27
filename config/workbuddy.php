@@ -23,7 +23,8 @@ return [
             ['key' => 'zusatz', 'name' => 'Zusatzdienst', 'short' => 'Z', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 960],
             ['key' => 'tausch', 'name' => 'Tauschdienst', 'short' => 'TD', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 960],
             // Verfüger: Bereitschaft am Morgen. Ohne Abruf 2 h, mit Abruf der Dienst plus 1 h.
-            ['key' => 'verfueger_frei', 'name' => 'Verfüger, nicht gebraucht', 'short' => 'V', 'starts_at' => '06:30', 'duration_minutes' => 120, 'credited_minutes' => 120],
+            // commute false: kein Weg zur Arbeitsstätte, zählt nicht bei den Arbeitsfahrten.
+            ['key' => 'verfueger_frei', 'name' => 'Verfüger, nicht gebraucht', 'short' => 'V', 'starts_at' => '06:30', 'duration_minutes' => 120, 'credited_minutes' => 120, 'commute' => false],
             ['key' => 'verfueger', 'name' => 'Verfüger, Dienst angetreten', 'short' => 'VD', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 1020],
             // Freiwilligendienst: Dienst plus 2 h, gebucht auf das Freiwilligendienst-Konto.
             ['key' => 'freiwillig', 'name' => 'Freiwilligendienst', 'short' => 'F', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 1080, 'account' => 'freiwillig'],
