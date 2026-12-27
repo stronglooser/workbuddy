@@ -104,12 +104,22 @@
                         @endif
                         @foreach ($group as $proposal)
                             <label class="flex items-start gap-3">
-                                <input class="mt-1 size-5 flex-none accent-[var(--wb-fg)]" type="checkbox" name="keys[]" value="{{ $proposal->key }}" @checked($checked)>
+                                <input class="mt-1 size-5 flex-none accent-[var(--wb-fg)]" type="checkbox" name="keys[]" value="{{ $proposal->key }}" @checked($checked && ! $proposal->choice)>
                                 <span class="flex min-w-0 flex-col gap-px">
                                     <span class="text-[15px] font-semibold">{{ $proposal->date->isoFormat('dd, D.M.') }} · {{ $proposal->title }}</span>
                                     <span class="text-sm text-muted">{{ $proposal->detail }}</span>
                                 </span>
                             </label>
+                            @if ($proposal->choice)
+                                <div class="ml-8">
+                                    <label class="label" for="type-{{ $proposal->key }}">Diese Bezeichnung kenne ich nicht. Als welche Dienstart?</label>
+                                    <select class="field" id="type-{{ $proposal->key }}" name="types[{{ $proposal->key }}]">
+                                        @foreach ($shiftTypes as $type)
+                                            <option value="{{ $type->id }}" @selected($type->id === $proposal->data['shift_type_id'])>{{ $type->name }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            @endif
                         @endforeach
                     </section>
                 @endforeach

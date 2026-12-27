@@ -81,6 +81,19 @@
         </section>
         <p class="mx-1 text-sm text-muted">Lehrgänge stehen getrennt und sind oben nicht mitgezählt. Findet ein Lehrgang an einem anderen Ort statt, kann er als Dienstreise gelten. Das klärt dein Steuerbüro.</p>
 
+        @if ($log->businessTrips !== [])
+            <h2 class="mx-1 mt-1">Dienstreisen</h2>
+            <section class="list">
+                @foreach ($log->businessTrips as $trip)
+                    <div class="row">
+                        <span class="text-[15px] font-semibold">{{ $trip->startsAt->isoFormat('dd, D. MMMM') }}</span>
+                        <span class="ml-auto text-[15px] whitespace-nowrap text-muted tabular-nums">{{ $trip->startsAt->format('H:i') }} bis {{ $trip->endsAt->format('H:i') }} Uhr</span>
+                    </div>
+                @endforeach
+            </section>
+            <p class="mx-1 text-sm text-muted">{{ count($log->businessTrips) === 1 ? 'Ein Tag' : count($log->businessTrips).' Tage' }} auf Dienstreise. Der Weg ist ein anderer als zur Arbeit, deshalb stehen sie getrennt und sind oben nicht mitgezählt.</p>
+        @endif
+
         <h2 class="mx-1 mt-1">Monate</h2>
         <section class="list">
             @foreach ($log->months() as $month => $count)
