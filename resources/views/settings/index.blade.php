@@ -28,6 +28,11 @@
                 <span class="ml-auto text-[15px] text-muted">vorplanen, auswerten</span>
                 @include('partials.chevron')
             </a>
+            <a href="{{ route('timesheets.index') }}" class="row">
+                <span class="text-[15px] font-semibold">Zeitnachweise</span>
+                <span class="ml-auto text-[15px] text-muted">prüfen und übernehmen</span>
+                @include('partials.chevron')
+            </a>
             <a href="{{ route('commute.index') }}" class="row">
                 <span class="text-[15px] font-semibold">Arbeitsfahrten</span>
                 <span class="ml-auto text-[15px] text-muted">für die Steuererklärung</span>

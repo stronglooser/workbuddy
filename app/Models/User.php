@@ -68,6 +68,11 @@ class User extends Authenticatable
         return $this->hasMany(PlanException::class);
     }
 
+    public function timesheets(): HasMany
+    {
+        return $this->hasMany(Timesheet::class);
+    }
+
     public function workRule(): HasOne
     {
         return $this->hasOne(WorkRule::class);

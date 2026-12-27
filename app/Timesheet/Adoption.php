@@ -1,0 +1,289 @@
+<?php
+
+namespace App\Timesheet;
+
+use App\Models\Absence;
+use App\Models\FreeWish;
+use App\Models\Shift;
+use App\Models\ShiftType;
+use App\Models\User;
+use App\Regulations\Rulebook;
+use App\Schedule\Schedule;
+use App\Schedule\WallClock;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+
+/**
+ * Nutzt den Zeitnachweis als Quelle: schlägt vor, was daraus in die App
+ * übernommen werden kann, und legt nur an, was ausgewählt wurde. Neues wird
+ * angelegt; vorhandene Einträge ändert nur, wer das ausdrücklich ankreuzt.
+ */
+final class Adoption
+{
+    /** @var list<Proposal>|null */
+    private ?array $proposals = null;
+
+    private function __construct(private readonly User $user, private readonly Statement $statement) {}
+
+    public static function for(User $user, Statement $statement): self
+    {
+        return new self($user, $statement);
+    }
+
+    /** @return list<Proposal> nach Tag sortiert */
+    public function proposals(): array
+    {
+        if ($this->proposals !== null) {
+            return $this->proposals;
+        }
+
+        // Vorläufige und noch nicht gebuchte Tage bleiben außen vor.
+        $days = array_filter(
+            $this->statement->days,
+            fn (StatementDay $day) => ! $this->statement->isProvisionalOn($day->date),
+        );
+
+        $proposals = [...$this->shifts($days), ...$this->absences($days), ...$this->wishes($days)];
+        usort($proposals, fn (Proposal $a, Proposal $b) => [$a->date, $a->key] <=> [$b->date, $b->key]);
+
+        return $this->proposals = $proposals;
+    }
+
+    /**
+     * Übernimmt die ausgewählten Vorschläge.
+     *
+     * @param  list<string>  $keys
+     * @return array{created: int, changed: int}
+     */
+    public function apply(array $keys): array
+    {
+        $result = ['created' => 0, 'changed' => 0];
+
+        DB::transaction(function () use ($keys, &$result) {
+            foreach ($this->proposals() as $proposal) {
+                if (! in_array($proposal->key, $keys, true)) {
+                    continue;
+                }
+
+                match ($proposal->target) {
+                    'shift' => $this->writeShift($proposal->data),
+                    'absence' => $this->writeAbsence($proposal->data),
+                    'wish' => $this->user->freeWishes()->updateOrCreate(['date' => $proposal->data['date']], $proposal->data),
+                };
+
+                $result[$proposal->changes ? 'changed' : 'created']++;
+            }
+        });
+
+        $this->proposals = null;
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, StatementDay>  $days
+     * @return list<Proposal>
+     */
+    private function shifts(array $days): array
+    {
+        $proposals = [];
+        $types = $this->user->shiftTypes()->get();
+        $schedule = Schedule::for($this->user);
+        $stored = $this->user->shifts()
+            ->whereDate('date', '>=', $this->statement->from->format('Y-m-d'))
+            ->whereDate('date', '<=', $this->statement->to->format('Y-m-d'))
+            ->get()
+            ->groupBy(fn (Shift $shift) => $shift->date->format('Y-m-d'));
+
+        foreach ($days as $key => $day) {
+            $kind = Check::kindOf($day);
+            $typeKey = config('workbuddy.timesheet.plan_types')[$day->plan] ?? null;
+            /** @var ShiftType|null $type */
+            $type = $typeKey ? $types->firstWhere('key', $typeKey) : null;
+
+            if (! in_array($kind, Check::WORKING, true) || ! $type || $day->value('credit') === null) {
+                continue;
+            }
+
+            if ($kind === 'work' && $day->from && $day->to) {
+                [$start] = WallClock::span($day->date, $day->from, 0);
+                [$end] = WallClock::span($day->date, $day->to, 0);
+                // Der Nachweis nennt nur Uhrzeiten: Das Ende liegt an dem Tag, der zur Dauer der Dienstart passt.
+                $next = $end->addDay();
+                $planned = $type->duration_minutes;
+                $sameDay = $end->gt($start) && abs(WallClock::minutesBetween($start, $end) - $planned) <= abs(WallClock::minutesBetween($start, $next) - $planned);
+                $end = $sameDay ? $end : $next;
+            } else {
+                [$start, $end] = WallClock::span($day->date, $type->starts_at, $type->duration_minutes);
+            }
+
+            $values = [
+                'shift_type_id' => $type->id,
+                'date' => $day->date->format('Y-m-d'),
+                'starts_at' => $start,
+                'ends_at' => $end,
+                'credited_minutes' => $day->creditedMinutes(),
+                'status' => Shift::STATUS_WORKED,
+            ];
+
+            $time = $kind === 'work' ? "{$start->format('H:i')} bis {$end->format('H:i')} Uhr, " : '';
+            $detail = $time.'angerechnet '.ShiftType::formatDuration($values['credited_minutes']);
+            $missions = $this->missions($day);
+
+            $records = $stored->get($key, collect());
+            $active = $records->first(fn (Shift $shift) => $shift->status !== Shift::STATUS_CANCELLED);
+
+            if ($active) {
+                $same = $active->shift_type_id === $type->id
+                    && $active->starts_at->equalTo($start)
+                    && $active->ends_at->equalTo($end)
+                    && $active->credited_minutes === $values['credited_minutes'];
+
+                if (! $same) {
+                    $was = "{$active->starts_at->format('H:i')} bis {$active->ends_at->format('H:i')} Uhr, angerechnet ".ShiftType::formatDuration($active->credited_minutes);
+                    $proposals[] = new Proposal("dienst-{$key}", $day->date, 'shift', true, "{$type->name} angleichen", "{$detail}. Bisher: {$was}.", $values + ['id' => $active->id, 'missions' => $missions]);
+                }
+
+                continue;
+            }
+
+            // Am Tag eines Regeldienstes ersetzt der Eintrag den Regeldienst, statt daneben zu stehen.
+            $replacesRule = $schedule->ruleShiftOn($day->date) !== null && ! $records->contains('origin', Shift::ORIGIN_RULE);
+
+            $proposals[] = new Proposal("dienst-{$key}", $day->date, 'shift', false, "{$type->name} eintragen", $detail.($missions ? ", {$missions}" : '').'.', $values + [
+                'origin' => $replacesRule ? Shift::ORIGIN_RULE : Shift::ORIGIN_IMPORT,
+                'missions' => $missions,
+            ]);
+        }
+
+        return $proposals;
+    }
+
+    /**
+     * Urlaub, Krankheit und BU-Tage: Tage am Stück werden eine Abwesenheit.
+     *
+     * @param  array<string, StatementDay>  $days
+     * @return list<Proposal>
+     */
+    private function absences(array $days): array
+    {
+        $proposals = [];
+        $existing = $this->user->absences()->counting()->get();
+        $shiftMinutes = Rulebook::for($this->user)->minutes('shift_credit_hours');
+        $runs = [];
+
+        foreach ($days as $day) {
+            $type = Check::ABSENCES[Check::kindOf($day)] ?? null;
+
+            // Was in der App schon so eingetragen ist, braucht keinen Vorschlag.
+            if ($type === null || $existing->contains(fn (Absence $a) => $a->type === $type && $a->covers($day->date))) {
+                continue;
+            }
+
+            $last = array_key_last($runs);
+
+            if ($last !== null && $runs[$last]['type'] === $type && end($runs[$last]['days'])->date->addDay()->equalTo($day->date)) {
+                $runs[$last]['days'][] = $day;
+            } else {
+                $runs[] = ['type' => $type, 'days' => [$day]];
+            }
+        }
+
+        foreach ($runs as $run) {
+            $first = $run['days'][0]->date;
+            $last = end($run['days'])->date;
+            $label = Absence::TYPES[$run['type']];
+            $span = $first->equalTo($last) ? "am {$first->isoFormat('D. MMMM')}" : "vom {$first->isoFormat('D. MMMM')} bis {$last->isoFormat('D. MMMM')}";
+            $data = ['type' => $run['type'], 'status' => Absence::STATUS_APPROVED, 'starts_on' => $first->format('Y-m-d'), 'ends_on' => $last->format('Y-m-d')];
+            $detail = $span;
+
+            if ($run['type'] === 'urlaub') {
+                // Jeder Urlaubstag, an dem der Nachweis etwas anrechnet, ist eine Urlaubsschicht.
+                $data['units'] = count(array_filter($run['days'], fn (StatementDay $day) => $day->creditedMinutes() > 0));
+                $detail .= ', '.($data['units'] === 1 ? '1 Urlaubsschicht' : "{$data['units']} Urlaubsschichten");
+            } elseif ($run['type'] === 'krank' && $shiftMinutes > 0) {
+                // Krankheit zählt wie eingeteilt, auch mit Tagesdiensten: Die Stunden des Nachweises in Schichten.
+                $minutes = array_sum(array_map(fn (StatementDay $day) => $day->creditedMinutes(), $run['days']));
+                $data['units'] = (int) round($minutes / $shiftMinutes);
+                $detail .= ', angerechnet '.ShiftType::formatDuration($minutes);
+            }
+
+            $proposals[] = new Proposal("abwesenheit-{$first->format('Y-m-d')}", $first, 'absence', false, "{$label} eintragen", $detail.'.', $data);
+        }
+
+        return $proposals;
+    }
+
+    /**
+     * @param  array<string, StatementDay>  $days
+     * @return list<Proposal>
+     */
+    private function wishes(array $days): array
+    {
+        $proposals = [];
+        $existing = $this->user->freeWishes()->get()->keyBy(fn (FreeWish $wish) => $wish->date->format('Y-m-d'));
+
+        foreach ($days as $key => $day) {
+            $kind = Check::WISHES[Check::kindOf($day)] ?? null;
+            $wish = $existing->get($key);
+
+            if ($kind === null || ($wish && $wish->kind === $kind && $wish->status === Absence::STATUS_APPROVED)) {
+                continue;
+            }
+
+            $label = FreeWish::KINDS[$kind];
+            $data = ['date' => $day->date->format('Y-m-d'), 'kind' => $kind, 'status' => Absence::STATUS_APPROVED];
+
+            $proposals[] = $wish
+                ? new Proposal("wunsch-{$key}", $day->date, 'wish', true, "{$label} angleichen", "Genehmigt laut Nachweis. Bisher: {$wish->label()}, {$wish->statusLabel()}.", $data)
+                : new Proposal("wunsch-{$key}", $day->date, 'wish', false, "{$label} eintragen", 'Genehmigt laut Nachweis.', $data);
+        }
+
+        return $proposals;
+    }
+
+    /** @param array<string, mixed> $data */
+    private function writeAbsence(array $data): void
+    {
+        $id = $data['id'] ?? null;
+        unset($data['id']);
+
+        $id !== null
+            ? $this->user->absences()->findOrFail($id)->update($data)
+            : $this->user->absences()->create($data);
+    }
+
+    /** @param array<string, mixed> $data */
+    private function writeShift(array $data): void
+    {
+        $missions = $data['missions'];
+        $id = $data['id'] ?? null;
+        unset($data['missions'], $data['id']);
+
+        if ($id !== null) {
+            $shift = $this->user->shifts()->findOrFail($id);
+            $shift->fill($data);
+        } else {
+            $shift = $this->user->shifts()->make($data);
+            $shift->source_uid = 'zeitnachweis-'.$data['date'];
+        }
+
+        if ($missions && ! str_contains((string) $shift->note, $missions)) {
+            $shift->note = Str::limit(trim($shift->note.' '.$missions), 497);
+        }
+
+        $shift->save();
+    }
+
+    /** Die Einsätze des Tages als Notiz. */
+    private function missions(StatementDay $day): ?string
+    {
+        if ($day->missions === []) {
+            return null;
+        }
+
+        $times = array_map(fn (array $mission) => "{$mission[0]} bis {$mission[1]}", $day->missions);
+
+        return (count($times) === 1 ? 'Einsatz ' : 'Einsätze ').implode(', ', $times);
+    }
+}

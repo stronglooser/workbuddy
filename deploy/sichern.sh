@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Tägliche Sicherung der Datenbank. Läuft als Benutzer der App (Timer workbuddy-sichern).
+# Tägliche Sicherung der Datenbank und der abgelegten Dateien (Zeitnachweise als PDF). Läuft als Benutzer der App (Timer workbuddy-sichern).
 # Ablage: ../sicherung neben dem App-Ordner, gepackt, nur für den Benutzer lesbar.
 # Ältere Sicherungen als KEEP_DAYS Tage werden gelöscht.
 #
 # Zurückspielen: gunzip -c sicherung/workbuddy-JJJJ-MM-TT-hhmm.sql.gz | mariadb workbuddy
+# Dateien zurückspielen, im App-Ordner: tar -xzf ../sicherung/workbuddy-JJJJ-MM-TT-hhmm-dateien.tar.gz
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -37,5 +38,18 @@ gzip -t "$PARTIAL"
 mv "$PARTIAL" "$FILE"
 PARTIAL=""
 
-find "$TARGET_DIR" -name 'workbuddy-*.sql.gz' -mtime "+$KEEP_DAYS" -delete
 echo "Gesichert: $FILE ($(du -h "$FILE" | cut -f1))"
+
+# Abgelegte Dateien: die Zeitnachweise. Ohne Dateien entsteht kein Archiv.
+STORE="storage/app/private/timesheets"
+if [ -d "$STORE" ] && [ -n "$(find "$STORE" -type f -print -quit)" ]; then
+    FILES="${FILE%.sql.gz}-dateien.tar.gz"
+    PARTIAL="$FILES.teil"
+    tar -czf "$PARTIAL" "$STORE"
+    gzip -t "$PARTIAL"
+    mv "$PARTIAL" "$FILES"
+    PARTIAL=""
+    echo "Gesichert: $FILES ($(du -h "$FILES" | cut -f1))"
+fi
+
+find "$TARGET_DIR" \( -name 'workbuddy-*.sql.gz' -o -name 'workbuddy-*-dateien.tar.gz' \) -mtime "+$KEEP_DAYS" -delete
