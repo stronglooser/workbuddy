@@ -390,10 +390,10 @@ class TimesheetTest extends TestCase
         $this->assertStringContainsString('keine Datei angekommen', session('errors')->first('calendar'));
     }
 
-    public function test_the_service_worker_leaves_form_submissions_alone(): void
+    public function test_the_service_worker_intercepts_no_requests(): void
     {
-        // Sonst kommen Uploads vom iPhone ohne Dateien an.
-        $this->assertStringContainsString("event.request.method !== 'GET'", file_get_contents(public_path('sw.js')));
+        // Sonst kommen Uploads vom iPhone ohne Dateien an, und die installierte App öffnet keine Links mehr.
+        $this->assertStringNotContainsString("'fetch'", file_get_contents(public_path('sw.js')));
     }
 
     public function test_a_page_stored_in_several_parts_is_read_completely(): void
