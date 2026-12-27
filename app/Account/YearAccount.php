@@ -362,6 +362,13 @@ final class YearAccount
                     $notes[] = "Urlaub ab {$when}: Die Schichten sind vorläufig gezählt, der Jahresplan ist für diese Zeit noch nicht abgeglichen.";
                 }
 
+                // Getrennt eingetragene Zeiträume, die aneinander anschließen, sind ein Block.
+                foreach ($this->absences as $other) {
+                    if ($other->type === 'urlaub' && ! $other->is($absence) && ($other->ends_on->addDay()->equalTo($absence->starts_on) || $other->starts_on->subDay()->equalTo($absence->ends_on))) {
+                        $units += count(self::countedDates($this->schedule, $other));
+                    }
+                }
+
                 if ($units > 0 && $units < $rules->int('vacation_block_min_shifts')) {
                     $notes[] = "Urlaub ab {$when}: nur {$units} ".($units === 1 ? 'Schicht' : 'Schichten').", Urlaub gibt es in Blöcken ab {$rules->int('vacation_block_min_shifts')} Schichten.";
                 }

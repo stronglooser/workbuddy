@@ -11,6 +11,7 @@ use App\Http\Controllers\RulesController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShiftTypeController;
 use App\Http\Controllers\StartController;
+use App\Http\Controllers\TimesheetController;
 use App\Http\Controllers\VacationPlannerController;
 use App\Http\Controllers\WishController;
 use Illuminate\Support\Facades\Route;
@@ -34,6 +35,12 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/konto', AccountController::class)->name('account.index');
     Route::get('/fahrten', CommuteController::class)->name('commute.index');
+    Route::get('/nachweise', [TimesheetController::class, 'index'])->name('timesheets.index');
+    Route::post('/nachweise', [TimesheetController::class, 'store'])->name('timesheets.store');
+    Route::get('/nachweise/{timesheet}', [TimesheetController::class, 'show'])->whereNumber('timesheet')->name('timesheets.show');
+    Route::get('/nachweise/{timesheet}/pdf', [TimesheetController::class, 'file'])->whereNumber('timesheet')->name('timesheets.file');
+    Route::post('/nachweise/{timesheet}/uebernehmen', [TimesheetController::class, 'adopt'])->whereNumber('timesheet')->name('timesheets.adopt');
+    Route::delete('/nachweise/{timesheet}', [TimesheetController::class, 'destroy'])->whereNumber('timesheet')->name('timesheets.destroy');
     Route::get('/regeln', [RulesController::class, 'show'])->name('rules.show');
 
     Route::get('/abwesenheiten', [AbsenceController::class, 'index'])->name('absences.index');

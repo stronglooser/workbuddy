@@ -102,6 +102,39 @@ return [
         ],
     ],
 
+    /*
+    | Zeitnachweise der Zeitwirtschaft (PDF): lesen, prüfen, als Quelle übernehmen.
+    | Bezeichnungen und Kürzel sind die der Dienststelle und lassen sich hier anpassen.
+    */
+    'timesheet' => [
+        'max_kilobytes' => 4096,
+        'max_files' => 12,
+        // Wörter der Spalte „Beschreibung" => Art des Tages. Die Reihenfolge zählt: Der erste Treffer gilt.
+        'kinds' => [
+            'bu' => ['Ruhe an Urlaub'],
+            'vacation' => ['Urlaub'],
+            'sick' => ['Krank'],
+            'wish1' => ['Freiwunsch 1'],
+            'wish2' => ['Freiwunsch 2'],
+            'standby' => ['Vfü pass'],
+            'work' => ['anwesend'],
+            'rest' => ['Ruhetag'],
+        ],
+        // Kürzel der Spalte „TAZP" => Schlüssel der Dienstart, die beim Übernehmen angelegt wird.
+        'plan_types' => ['W24' => '24h', 'WS24' => 'split', 'WTAG' => 'tag', 'WVPA' => 'verfueger_frei'],
+        // Kürzel, bei denen ein ganzer 24-Stunden-Dienst geplant war: Dafür gelten Schichtwert und Gleitzeitregel.
+        'full_shift_plans' => ['W24'],
+        // Anwesenheit vor dieser Uhrzeit zählt beim 24-Stunden-Dienst nicht mit.
+        'flex_window_start' => '07:00',
+        // Bezeichnungen der Zeitkonten in der Monatsübersicht.
+        'accounts' => [
+            'year' => 'Jahresarbeitszeitkonto',
+            'shifts' => 'Schichten Über-/Unterdeckung',
+            'flex' => 'Gleitzeit',
+            'vacation' => 'Urlaubsschicht (Rest)',
+        ],
+    ],
+
     'themes' => ['blau', 'sand', 'rot'],
     'appearances' => ['system', 'hell', 'dunkel'],
 ];
