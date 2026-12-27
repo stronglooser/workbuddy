@@ -28,7 +28,7 @@ Beim ersten Lauf hält es an und zeigt einen Schlüssel. Den bei GitHub als Depl
 Zum Schluss das eigene Konto anlegen:
 
 ```sh
-cd /var/www/workbuddy/app && sudo -u workbuddy php artisan workbuddy:benutzer
+sudo -u workbuddy -H bash -c 'cd /var/www/workbuddy/app && php artisan workbuddy:benutzer'
 ```
 
 ## Danach in firenet
@@ -38,7 +38,7 @@ firenet vergibt Subdomains an Einheiten. Den Namen `workbuddy` dort als Einheits
 ## Betrieb
 
 - Neue Stände: Alles, was auf `main` landet, ist innerhalb von ein bis zwei Minuten live. Protokoll: `journalctl -u workbuddy-abholen -n 50`.
-- Von Hand bauen: `cd /var/www/workbuddy/app && sudo -u workbuddy ./deploy/abholen.sh`
+- Von Hand bauen: `sudo -u workbuddy -H bash -c 'cd /var/www/workbuddy/app && ./deploy/abholen.sh'`
 - Abholen anhalten: `sudo systemctl stop workbuddy-abholen.timer`
 - Fehlerprotokoll der App: `/var/www/workbuddy/app/storage/logs/laravel.log`
 
