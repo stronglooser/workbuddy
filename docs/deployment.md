@@ -45,13 +45,21 @@ firenet vergibt Subdomains an Einheiten. Den Namen `workbuddy` dort als Einheits
 
 ## Sicherung
 
-Dienstzeiten über Jahre sind nicht wiederbeschaffbar. Täglich `mariadb-dump workbuddy` verschlüsselt außerhalb des Servers ablegen und die Wiederherstellung einmal ausprobieren. Das ist noch nicht eingerichtet.
+Dienstzeiten über Jahre sind nicht wiederbeschaffbar. `deploy/sichern.sh` legt jede Nacht um 03:20 Uhr einen gepackten Abzug der Datenbank in `/var/www/workbuddy/sicherung` ab und behält 30 Tage.
+
+- Einmalig einrichten: `sudo bash /var/www/workbuddy/app/deploy/sicherung-einrichten.sh`
+- Protokoll: `journalctl -u workbuddy-sichern -n 20`
+- Zurückspielen: `gunzip -c /var/www/workbuddy/sicherung/workbuddy-JJJJ-MM-TT-hhmm.sql.gz | sudo mariadb workbuddy`
+
+Die Sicherung liegt auf demselben Server. Sie hilft bei einem Fehler in den Daten, nicht bei einem Ausfall des Servers. Eine verschlüsselte Kopie außerhalb des Servers fehlt noch, ebenso eine Probe der Wiederherstellung.
 
 ## Wieder entfernen
 
 ```sh
 sudo systemctl disable --now workbuddy-abholen.timer
 sudo rm /etc/systemd/system/workbuddy-abholen.{service,timer}
+sudo systemctl disable --now workbuddy-sichern.timer
+sudo rm /etc/systemd/system/workbuddy-sichern.{service,timer}
 sudo rm /etc/nginx/sites-enabled/workbuddy /etc/nginx/sites-available/workbuddy && sudo nginx -t && sudo systemctl reload nginx
 sudo rm /etc/php/8.5/fpm/pool.d/workbuddy.conf && sudo systemctl reload php8.5-fpm
 ```
