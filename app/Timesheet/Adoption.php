@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Regulations\Rulebook;
 use App\Schedule\Schedule;
 use App\Schedule\WallClock;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -103,9 +104,7 @@ final class Adoption
         foreach ($days as $key => $day) {
             $kind = Check::kindOf($day);
             $deployment = Check::deploymentOf($day);
-            $typeKey = $deployment['type'] ?? config('workbuddy.timesheet.plan_types')[$day->plan] ?? null;
-            /** @var ShiftType|null $type */
-            $type = $typeKey ? $types->firstWhere('key', $typeKey) : null;
+            $type = $this->typeFor($day, $kind, $deployment['type'] ?? null, $types);
 
             // Ein Einsatz außerhalb des Dienstplans hat keine Buchung aufs Jahreskonto, ein Dienst schon.
             if (! in_array($kind, Check::WORKING, true) || ! $type || ($deployment === null && $day->value('credit') === null)) {
@@ -282,6 +281,35 @@ final class Adoption
         }
 
         $shift->save();
+    }
+
+    /**
+     * Die Dienstart eines Tages: aus dem Einsatz, sonst aus dem Kürzel des Plans.
+     * Wer am Verfügertag gebraucht wurde, steht als „anwesend" im Nachweis und bekommt die Dienstart für den angetretenen Dienst.
+     * Sagt das Kürzel nichts, entscheidet die angerechnete Zeit.
+     *
+     * @param  Collection<int, ShiftType>  $types
+     */
+    private function typeFor(StatementDay $day, string $kind, ?string $deployment, Collection $types): ?ShiftType
+    {
+        $key = $deployment ?? config('workbuddy.timesheet.plan_types')[$day->plan] ?? null;
+
+        if ($deployment === null && $kind === 'work') {
+            $key = config('workbuddy.timesheet.called_types')[$key] ?? $key;
+        }
+
+        if ($key !== null) {
+            return $types->firstWhere('key', $key);
+        }
+
+        if ($kind !== 'work' || $day->value('credit') === null) {
+            return null;
+        }
+
+        return $types
+            ->filter(fn (ShiftType $type) => $type->archived_at === null && $type->account === ShiftType::ACCOUNT_YEAR && $type->credited_minutes === $day->creditedMinutes())
+            ->sortBy('sort')
+            ->first();
     }
 
     /** Einsätze und weitere Tätigkeiten des Tages als Notiz. */

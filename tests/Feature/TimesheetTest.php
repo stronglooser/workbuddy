@@ -532,4 +532,32 @@ class TimesheetTest extends TestCase
         $this->assertStringContainsString('Ist-Stunden im Nachweis 8,50', $texts);
         $this->assertStringContainsString('Gleitzeit im Nachweis 0,50', $texts);
     }
+
+    public function test_a_standby_day_with_presence_becomes_a_called_standby_duty(): void
+    {
+        $user = $this->user();
+
+        // Einmal mit dem Kürzel des Verfügertags, einmal mit einem Kürzel, das die App nicht kennt.
+        foreach (['WVPA', 'WXYZ'] as $index => $plan) {
+            $day = 2 + $index;
+            $statement = $this->statement(TimesheetPdf::make('2026-02-01', '2026-02-04', [
+                ['day' => 1, 'text' => 'Ruhetag', 'plan' => 'RUHE'],
+                ['day' => $day, 'text' => 'anwesend', 'from' => '08:38', 'to' => '07:00', 'actual' => 17.0, 'credit' => 17.0, 'plan' => $plan],
+                ['day' => $day + 1, 'text' => 'Ruhetag', 'plan' => 'RUHE'],
+                ['day' => $index === 0 ? 4 : 2, 'text' => 'Ruhetag', 'plan' => 'RUHE'],
+            ], ['actual' => 17.0, 'credit' => 17.0]));
+
+            $adoption = Adoption::for($user, $statement);
+            $key = sprintf('dienst-2026-02-%02d', $day);
+            $proposal = collect($adoption->proposals())->first(fn ($proposal) => $proposal->key === $key);
+            $this->assertNotNull($proposal, $plan);
+            $adoption->apply([$key]);
+
+            $shift = $user->shifts()->whereDate('date', sprintf('2026-02-%02d', $day))->firstOrFail();
+            $this->assertSame('verfueger', $shift->shiftType->key, $plan);
+            $this->assertSame(1020, $shift->credited_minutes);
+            $this->assertSame(sprintf('2026-02-%02d 08:38', $day), $shift->starts_at->format('Y-m-d H:i'));
+            $this->assertSame(sprintf('2026-02-%02d 07:00', $day + 1), $shift->ends_at->format('Y-m-d H:i'));
+        }
+    }
 }
