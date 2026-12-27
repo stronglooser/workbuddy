@@ -139,6 +139,32 @@ class VacationPlannerTest extends TestCase
         $this->assertNull($planner->option($this->day('2026-03-12'), 3, 0, 0));
     }
 
+    public function test_planner_forgets_remembered_proposals_after_one_is_stored(): void
+    {
+        // Der Planer merkt sich gebaute Vorschläge, damit die Seite schnell bleibt.
+        // Nach dem Eintragen darf er denselben Zeitraum nicht noch einmal anbieten.
+        $planner = $this->planner();
+        $option = $planner->option($this->day('2026-03-06'), 4, 0, 0);
+        $this->assertNotNull($option);
+
+        $planner->apply($option);
+
+        $this->assertNull($planner->option($this->day('2026-03-06'), 4, 0, 0));
+        $this->assertSame([], $planner->options($this->day('2026-03-06'), $this->day('2026-03-06'), 4, false));
+    }
+
+    public function test_the_year_table_gives_the_same_answer_when_asked_twice(): void
+    {
+        $planner = $this->planner();
+        $numbers = fn (array $table) => array_map(fn (array $row) => [$row['plain']?->freeDays(), $row['bu']?->freeDays(), $row['bu']?->buDays()], $table);
+
+        $first = $numbers($planner->bestBySize(2026));
+
+        $this->assertSame($first, $numbers($planner->bestBySize(2026)));
+        $this->assertSame($first, $numbers($this->planner()->bestBySize(2026)));
+        $this->assertSame(15, $first[4][0]);
+    }
+
     public function test_rejected_vacation_does_not_count(): void
     {
         $this->user->absences()->create(['type' => 'urlaub', 'status' => Absence::STATUS_REJECTED, 'starts_on' => '2026-03-04', 'ends_on' => '2026-03-17']);
