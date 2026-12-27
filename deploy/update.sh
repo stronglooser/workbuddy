@@ -18,4 +18,5 @@ npm ci --no-audit --no-fund
 npm run build
 php artisan migrate --force
 php artisan optimize
-touch storage/framework/installed
+# Vermerk, welcher Stand fertig gebaut ist; abholen.sh vergleicht ihn mit dem ausgecheckten.
+git rev-parse HEAD > storage/framework/installed

@@ -97,7 +97,8 @@ if ! grep -q '^APP_KEY=base64:' "$APP_DIR/.env"; then
 fi
 
 say "5/8 App bauen"
-(cd "$APP_DIR" && as_app ./deploy/update.sh)
+# Gleiche Sperre wie der Timer, damit nie zwei Builds gleichzeitig laufen.
+(cd "$APP_DIR" && as_app flock /tmp/workbuddy-abholen.lock ./deploy/update.sh)
 chmod -R g+rX,o-rwx "$APP_DIR"
 chmod 600 "$APP_DIR/.env"
 
