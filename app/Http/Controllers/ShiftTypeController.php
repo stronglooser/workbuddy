@@ -58,6 +58,7 @@ class ShiftTypeController extends Controller
             'duration_hours' => ['required', 'numeric', 'min:0.25', 'max:72'],
             'credited_hours' => ['required', 'numeric', 'min:0', 'max:72'],
             'account' => ['sometimes', Rule::in(array_keys(ShiftType::ACCOUNTS))],
+            'commute' => ['sometimes', 'boolean'],
         ], [], [
             'name' => 'Name',
             'short' => 'Kürzel',
@@ -68,6 +69,8 @@ class ShiftTypeController extends Controller
         ]);
 
         $data['account'] ??= ShiftType::ACCOUNT_YEAR;
+        // Ein nicht angehaktes Kästchen kommt nicht mit.
+        $data['commute'] = $request->boolean('commute');
         $data['duration_minutes'] = (int) round(((float) $data['duration_hours']) * 60);
         $data['credited_minutes'] = (int) round(((float) $data['credited_hours']) * 60);
         unset($data['duration_hours'], $data['credited_hours']);

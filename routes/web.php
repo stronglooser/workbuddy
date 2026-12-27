@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AbsenceController;
 use App\Http\Controllers\AccountController;
+use App\Http\Controllers\CommuteController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LoginController;
@@ -32,6 +33,7 @@ Route::middleware('auth')->group(function () {
     Route::view('/dienste', 'shifts.index')->name('shifts.index');
 
     Route::get('/konto', AccountController::class)->name('account.index');
+    Route::get('/fahrten', CommuteController::class)->name('commute.index');
     Route::get('/regeln', [RulesController::class, 'show'])->name('rules.show');
 
     Route::get('/abwesenheiten', [AbsenceController::class, 'index'])->name('absences.index');

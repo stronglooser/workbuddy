@@ -186,6 +186,11 @@
         @endif
 
         <section class="list">
+            <a href="{{ route('commute.index', ['jahr' => $account->year]) }}" class="row">
+                <span class="text-[15px] font-semibold">Arbeitsfahrten</span>
+                <span class="ml-auto text-[15px] text-muted">für die Steuererklärung</span>
+                @include('partials.chevron')
+            </a>
             <a href="{{ route('rules.show') }}" class="row">
                 <span class="text-[15px] font-semibold">Spielregeln</span>
                 <span class="ml-auto text-[15px] text-muted">So wird gerechnet</span>
