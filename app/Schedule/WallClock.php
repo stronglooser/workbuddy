@@ -8,7 +8,7 @@ use DateTimeZone;
 
 /**
  * Dienstzeiten gelten nach der Uhr an der Wand: ein 24-h-Dienst geht von
- * 07:00 bis 07:00, auch in der Nacht der Zeitumstellung.
+ * 07:30 bis 07:30, auch in der Nacht der Zeitumstellung.
  */
 final class WallClock
 {

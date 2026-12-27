@@ -22,7 +22,7 @@ Noch nicht enthalten: Überstunden- und Gleitzeitkonto über mehrere Jahre, Rüc
 
 Laravel 13, Livewire 4, Tailwind 4, PHP ab 8.3. Lokal SQLite, auf dem Server MariaDB.
 
-Alle Zeiten sind Ortszeit (`APP_TIMEZONE`, Vorgabe Europe/Berlin). Ein Dienst geht nach der Uhr an der Wand, also auch bei Zeitumstellung von 07:00 bis 07:00.
+Alle Zeiten sind Ortszeit (`APP_TIMEZONE`, Vorgabe Europe/Berlin). Ein Dienst geht nach der Uhr an der Wand, also auch bei Zeitumstellung von 07:30 bis 07:30.
 
 ## Lokal starten
 

@@ -87,8 +87,8 @@ class ScheduleTest extends TestCase
         $user = $this->user('2026-03-28');
         $shift = Schedule::for($user)->day(CarbonImmutable::parse('2026-03-28'))->shifts[0];
 
-        $this->assertSame('2026-03-28 07:00', $shift->startsAt->format('Y-m-d H:i'));
-        $this->assertSame('2026-03-29 07:00', $shift->endsAt->format('Y-m-d H:i'));
+        $this->assertSame('2026-03-28 07:30', $shift->startsAt->format('Y-m-d H:i'));
+        $this->assertSame('2026-03-29 07:30', $shift->endsAt->format('Y-m-d H:i'));
         $this->assertSame(1440, $shift->minutes());
         $this->assertSame(960, $shift->credited());
     }

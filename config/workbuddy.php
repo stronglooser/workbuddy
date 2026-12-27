@@ -15,17 +15,18 @@ return [
     'defaults' => [
         'shift_types' => [
             // duration_minutes: Anwesenheit, credited_minutes: angerechnete Arbeitszeit.
-            ['key' => '24h', 'name' => '24 h Dienst', 'short' => '24', 'starts_at' => '07:00', 'duration_minutes' => 1440, 'credited_minutes' => 960],
+            // Beginn 07:30 beim 24-Stunden-Dienst und 07:00 beim Tagesdienst sind Annahmen; die Regeln nennen nur den Verfüger (06:30 bis 08:30).
+            ['key' => '24h', 'name' => '24 h Dienst', 'short' => '24', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 960],
             ['key' => 'tag', 'name' => 'Tagesdienst', 'short' => 'T', 'starts_at' => '07:00', 'duration_minutes' => 480, 'credited_minutes' => 480],
             // Geteilter Dienst: angerechnet wird die bewertete Zeit nach Rahmendienstplan, je Dienst einzutragen.
-            ['key' => 'split', 'name' => 'Splitdienst', 'short' => 'S', 'starts_at' => '07:00', 'duration_minutes' => 720, 'credited_minutes' => 720],
-            ['key' => 'zusatz', 'name' => 'Zusatzdienst', 'short' => 'Z', 'starts_at' => '07:00', 'duration_minutes' => 1440, 'credited_minutes' => 960],
-            ['key' => 'tausch', 'name' => 'Tauschdienst', 'short' => 'TD', 'starts_at' => '07:00', 'duration_minutes' => 1440, 'credited_minutes' => 960],
+            ['key' => 'split', 'name' => 'Splitdienst', 'short' => 'S', 'starts_at' => '07:30', 'duration_minutes' => 720, 'credited_minutes' => 720],
+            ['key' => 'zusatz', 'name' => 'Zusatzdienst', 'short' => 'Z', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 960],
+            ['key' => 'tausch', 'name' => 'Tauschdienst', 'short' => 'TD', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 960],
             // Verfüger: Bereitschaft am Morgen. Ohne Abruf 2 h, mit Abruf der Dienst plus 1 h.
             ['key' => 'verfueger_frei', 'name' => 'Verfüger, nicht gebraucht', 'short' => 'V', 'starts_at' => '06:30', 'duration_minutes' => 120, 'credited_minutes' => 120],
-            ['key' => 'verfueger', 'name' => 'Verfüger, Dienst angetreten', 'short' => 'VD', 'starts_at' => '07:00', 'duration_minutes' => 1440, 'credited_minutes' => 1020],
+            ['key' => 'verfueger', 'name' => 'Verfüger, Dienst angetreten', 'short' => 'VD', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 1020],
             // Freiwilligendienst: Dienst plus 2 h, gebucht auf das Freiwilligendienst-Konto.
-            ['key' => 'freiwillig', 'name' => 'Freiwilligendienst', 'short' => 'F', 'starts_at' => '07:00', 'duration_minutes' => 1440, 'credited_minutes' => 1080, 'account' => 'freiwillig'],
+            ['key' => 'freiwillig', 'name' => 'Freiwilligendienst', 'short' => 'F', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 1080, 'account' => 'freiwillig'],
         ],
         // Langfristiger Dienstplan: Dienst, Ruhe, Dienst, Ruhe, Ruhe, Ruhe. Einträge sind Schlüssel aus shift_types oder null für frei.
         'rotation_pattern' => ['24h', null, '24h', null, null, null],

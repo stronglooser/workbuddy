@@ -68,7 +68,7 @@ class PossibleShiftTest extends TestCase
 
         $ics = $this->get("/kalender/{$this->user->calendar_token}.ics")->getContent();
         $this->assertSame(1, substr_count($ics, 'BEGIN:VEVENT'));
-        $this->assertStringContainsString('DTSTART;TZID=Europe/Berlin:20260311T070000', $ics);
+        $this->assertStringContainsString('DTSTART;TZID=Europe/Berlin:20260311T073000', $ics);
     }
 
     public function test_dropping_a_confirmed_shift_makes_the_day_possible_again(): void

@@ -69,8 +69,8 @@ class ShiftCalendarTest extends TestCase
             ->assertSet('editing', null);
 
         $record = $this->user->shifts()->sole();
-        $this->assertSame('2026-03-12 07:00', $record->starts_at->format('Y-m-d H:i'));
-        $this->assertSame('2026-03-12 19:00', $record->ends_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-03-12 07:30', $record->starts_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-03-12 19:30', $record->ends_at->format('Y-m-d H:i'));
         $this->assertSame(690, $record->credited_minutes);
         $this->assertSame(Shift::ORIGIN_MANUAL, $record->origin);
     }
@@ -80,7 +80,7 @@ class ShiftCalendarTest extends TestCase
         Livewire::test(ShiftCalendar::class)
             ->call('selectDay', '2026-03-11')
             ->call('startEdit', 'r2026-03-11')
-            ->assertSet('start', '07:00')
+            ->assertSet('start', '07:30')
             ->set('start', '08:00')
             ->set('hours', '8')
             ->set('credited', '8')
@@ -92,7 +92,7 @@ class ShiftCalendarTest extends TestCase
         $this->assertSame('08:00 – 16:00', $day->shifts[0]->timeLabel());
 
         $next = Schedule::for($this->user)->day(CarbonImmutable::parse('2026-03-13'));
-        $this->assertSame('07:00 – 07:00', $next->shifts[0]->timeLabel());
+        $this->assertSame('07:30 – 07:30', $next->shifts[0]->timeLabel());
     }
 
     public function test_shift_type_of_another_user_is_rejected(): void
