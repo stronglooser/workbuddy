@@ -38,6 +38,7 @@ firenet vergibt Subdomains an Einheiten. Den Namen `workbuddy` dort als Einheits
 ## Betrieb
 
 - Neue Stände: Alles, was auf `main` landet, ist innerhalb von ein bis zwei Minuten live. Protokoll: `journalctl -u workbuddy-abholen -n 50`.
+- Schlägt ein Bau fehl, versucht der Timer es alle zehn Minuten erneut, bis der Stand gebaut ist.
 - Von Hand bauen: `sudo -u workbuddy -H bash -c 'cd /var/www/workbuddy/app && ./deploy/abholen.sh'`
 - Abholen anhalten: `sudo systemctl stop workbuddy-abholen.timer`
 - Fehlerprotokoll der App: `/var/www/workbuddy/app/storage/logs/laravel.log`
