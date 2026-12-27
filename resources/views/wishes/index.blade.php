@@ -72,13 +72,13 @@
                         @endif
                     @endforeach
                     @if ($weekendOpen > 0)
-                        <li>{{ $weekendOpen === 1 ? 'Ein Diensttag' : $weekendOpen.' Diensttage' }} laut Jahresplan am Wochenende ohne Wunsch. Ein freies Wochenende musst du als Freiwunsch abgeben, sonst gilt: kein Wunsch.</li>
+                        <li>{{ $weekendOpen === 1 ? 'Ein möglicher Diensttag' : $weekendOpen.' mögliche Diensttage' }} am Wochenende ohne Wunsch. Ein freies Wochenende musst du als Freiwunsch abgeben, sonst gilt: kein Wunsch.</li>
                     @endif
                 </ul>
             </section>
         @endif
 
-        <h2 class="mx-1 mt-1">Diensttage laut Jahresplan</h2>
+        <h2 class="mx-1 mt-1">Mögliche Diensttage</h2>
         <section class="list px-4!">
             @forelse ($month->days as $day)
                 @php $wish = $day['wish']; $date = $day['date']; @endphp
@@ -89,11 +89,11 @@
                     </span>
                     <span class="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span class="text-[15px] font-bold">
-                            {{ $wish ? $wish->label() : ($day['plan'] ? 'Diensttag' : 'Laut Plan frei') }}
+                            {{ $wish ? $wish->label() : ($day['plan'] ? 'Möglicher Dienst' : 'Kein Diensttag') }}
                         </span>
                         <span class="text-sm text-muted">
                             {{ collect([
-                                $wish && ! $day['plan'] ? 'laut Plan frei' : null,
+                                $wish && ! $day['plan'] ? 'kein Diensttag im Rhythmus' : null,
                                 $day['weekend'] ? 'Wochenende' : null,
                                 $day['holiday']?->name,
                                 $day['absence']?->label(),
@@ -135,7 +135,7 @@
                     @endif
                 </div>
             @empty
-                <p class="py-4 text-[15px] text-muted">Für diesen Monat gibt es noch keinen Jahresplan. <a class="font-semibold underline" href="{{ route('rotation.index') }}">Rotationsregel öffnen</a></p>
+                <p class="py-4 text-[15px] text-muted">Für diesen Monat gibt es noch keinen Dienstrhythmus. <a class="font-semibold underline" href="{{ route('rotation.index') }}">Rotationsregel öffnen</a></p>
             @endforelse
         </section>
 
@@ -151,7 +151,7 @@
         <form method="POST" action="{{ route('wishes.store') }}" class="card flex flex-col gap-3.5">
             @csrf
             <h2 class="text-lg">Anderen Tag wünschen</h2>
-            <p class="text-[15px] text-muted">Der Monatsplan kann vom Jahresplan abweichen. Auch für einen Tag, der laut Plan frei ist, kannst du einen Wunsch eintragen.</p>
+            <p class="text-[15px] text-muted">Auch für einen Tag außerhalb deines Dienstrhythmus kannst du einen Wunsch eintragen, etwa wenn dort ein Tausch oder Zusatzdienst droht.</p>
             <div class="grid grid-cols-2 gap-3">
                 <div>
                     <label class="label" for="date">Tag</label>

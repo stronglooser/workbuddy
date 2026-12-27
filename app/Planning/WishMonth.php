@@ -13,8 +13,8 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * Die Freiwünsche eines Planungsmonats: Abgabefrist, Diensttage laut
- * Jahresplan, eingetragene Wünsche und wie viele noch möglich sind.
+ * Die Freiwünsche eines Planungsmonats: Abgabefrist, mögliche
+ * Diensttage, eingetragene Wünsche und wie viele noch möglich sind.
  */
 final class WishMonth
 {
@@ -52,7 +52,7 @@ final class WishMonth
             $plan = $schedule->ruleShiftOn($day->date) !== null;
             $wish = $this->wishes->get($key);
 
-            // Zur Auswahl stehen die Diensttage des Jahresplans, dazu jeder Tag mit einem Wunsch.
+            // Zur Auswahl stehen die möglichen Diensttage der Monatsplanung, dazu jeder Tag mit einem Wunsch.
             if (! $plan && ! $wish) {
                 continue;
             }
@@ -117,7 +117,7 @@ final class WishMonth
         return $this->wishes->where('status', $status)->count();
     }
 
-    /** Diensttage laut Jahresplan am Wochenende, ohne Wunsch und ohne Abwesenheit. */
+    /** Mögliche Diensttage am Wochenende, ohne Wunsch und ohne Abwesenheit. */
     public function openWeekendShifts(): int
     {
         return count(array_filter($this->days, fn (array $day) => $day['plan'] && $day['weekend'] && ! $day['wish'] && ! $day['absence']));

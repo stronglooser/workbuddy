@@ -45,13 +45,13 @@ final class VacationPlanner
 
     public function isPlanDay(CarbonImmutable $date): bool
     {
-        return $this->plan[$date->format('Y-m-d')] ??= $this->schedule->ruleShiftOn($date) !== null;
+        return $this->plan[$date->format('Y-m-d')] ??= $this->schedule->planShiftOn($date) !== null;
     }
 
     /** Ist der Jahresplan für diesen Tag nur aus dem Muster gerechnet und noch nicht abgeglichen? */
     public function provisionalOn(CarbonImmutable $date): bool
     {
-        return (bool) $this->schedule->ruleOn($date)?->isProvisionalOn($date);
+        return (bool) $this->schedule->planRuleOn($date)?->isProvisionalOn($date);
     }
 
     /** @return list<CarbonImmutable> Schichten des Jahresplans im Zeitraum */

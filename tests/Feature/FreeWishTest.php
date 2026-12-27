@@ -97,7 +97,7 @@ class FreeWishTest extends TestCase
             ->assertOk()
             ->assertSee('März 2026')
             ->assertSee('bis So, 1. Februar')
-            ->assertSee('laut Jahresplan am Wochenende ohne Wunsch')
+            ->assertSee('am Wochenende ohne Wunsch')
             ->assertSee('Freiwunsch 1 am 6. März');
 
         $this->actingAs($this->user)->get('/wuensche')->assertOk();
