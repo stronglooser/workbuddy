@@ -450,4 +450,83 @@ class TimesheetTest extends TestCase
         $this->get("/nachweise/{$timesheet->id}")->assertOk()->assertDontSee('Nicht vollständig gelesen');
         $this->assertCount(14, $timesheet->fresh()->statement()->days);
     }
+
+    /** Ein Wintermonat mit erfundenen Werten: Feiertag mit zweiter Zeile, Rufbereitschaft, Einsatz daraus, Tagesdienst. */
+    private function winter(array $change = []): string
+    {
+        $rows = [
+            ['day' => 1, 'text' => 'Neujahrstag', 'credit' => 16.0, 'plan' => 'RUH1'],
+            ['day' => 1, 'text' => 'Üstd. Grd.Entg. Einm', 'from' => '00:00', 'to' => '00:00'],
+            ['day' => 2, 'text' => 'Rufb. Winterdst. Bez', 'from' => '04:00', 'to' => '18:00', 'plan' => 'RUHE'],
+            ['text' => 'AT Rb. pau MoFr Wd', 'plan' => 'RUHE'],
+            ['text' => 'Üstd. Grd.Entg Wd16', 'from' => '05:00', 'to' => '05:30'],
+            ['text' => 'WD Agent Fläche', 'from' => '05:30', 'to' => '12:00'],
+            ['day' => 3, 'text' => 'Rufb. Winterdst. Bez', 'from' => '04:00', 'to' => '18:00', 'plan' => 'RUHE'],
+            ['day' => 4, 'text' => 'anwesend', 'from' => '07:00', 'to' => '07:00', 'actual' => 16.0, 'credit' => 16.0, 'plan' => 'W24'],
+            ['text' => 'NACHBESPR', 'from' => '23:30', 'to' => '00:00'],
+            ['text' => 'NACHBESPR', 'from' => '00:00', 'to' => '00:20'],
+            ['day' => 5, 'text' => 'anwesend', 'from' => '06:56', 'to' => '15:45', 'actual' => 8.07, 'flex' => 0.07, 'credit' => 8.0, 'plan' => 'WTAG'],
+            ['day' => 6, 'text' => 'Ruhetag', 'plan' => 'RUHE'],
+        ];
+
+        foreach ($change as $index => $values) {
+            $rows[$index] = $values + $rows[$index];
+        }
+
+        return TimesheetPdf::make('2026-01-01', '2026-01-06', $rows, ['actual' => 24.07, 'flex' => 0.07, 'credit' => 40.0], ['Gleitzeit' => 1.0], ['Gleitzeit' => 1.07]);
+    }
+
+    public function test_a_day_with_two_rows_keeps_its_credit_and_sub_rows_keep_their_times(): void
+    {
+        $statement = $this->statement($this->winter());
+
+        $this->assertTrue($statement->isComplete());
+        $this->assertSame(16.0, $statement->days['2026-01-01']->value('credit'));
+        $this->assertSame('Neujahrstag', $statement->days['2026-01-01']->text);
+        $this->assertSame([['Üstd. Grd.Entg Wd16', '05:00', '05:30'], ['WD Agent Fläche', '05:30', '12:00']], $statement->days['2026-01-02']->details);
+        // Über Mitternacht steht die Tätigkeit in zwei Zeilen und wird eine.
+        $this->assertSame([['NACHBESPR', '23:30', '00:20']], $statement->days['2026-01-04']->details);
+        $this->assertSame(40.0, $statement->total('credit'));
+    }
+
+    public function test_on_call_days_are_free_and_a_deployment_becomes_its_own_shift(): void
+    {
+        $user = $this->user();
+        $statement = $this->statement($this->winter());
+
+        $this->assertSame('deployment', Check::kindOf($statement->days['2026-01-02']));
+        $this->assertSame('oncall', Check::kindOf($statement->days['2026-01-03']));
+
+        $check = Check::run($user, $statement);
+        $this->assertSame(Finding::OK, $this->titles($check->findings)['Summen']);
+        $this->assertSame('ok', $check->days['2026-01-03']->status());
+
+        $adoption = Adoption::for($user, $statement);
+        $proposals = collect($adoption->proposals())->keyBy(fn ($proposal) => $proposal->key);
+        $this->assertArrayNotHasKey('dienst-2026-01-03', $proposals->all());
+        $adoption->apply($proposals->keys()->all());
+
+        $winter = $user->shifts()->whereDate('starts_at', '2026-01-02')->firstOrFail();
+        $this->assertSame('winterdienst', $winter->shiftType->key);
+        $this->assertSame('2026-01-02 05:30', $winter->starts_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-01-02 12:00', $winter->ends_at->format('Y-m-d H:i'));
+        $this->assertSame(0, $winter->credited_minutes);
+
+        $night = $user->shifts()->whereDate('starts_at', '2026-01-04')->firstOrFail();
+        $this->assertStringContainsString('Nachbesprechung 23:30 bis 00:20', $night->note);
+
+        $after = Check::run($user->fresh(), $statement);
+        $this->assertSame(0, $after->deviationCount());
+        $this->assertSame($after->statementMinutes(), $after->appMinutes());
+    }
+
+    public function test_day_duty_hours_follow_the_stamped_times(): void
+    {
+        $user = $this->user();
+        $check = Check::run($user, $this->statement($this->winter([10 => ['actual' => 8.5, 'flex' => 0.5]])));
+
+        $texts = implode(' ', array_map(fn (Finding $finding) => $finding->text, $check->days['2026-01-05']->issues));
+        $this->assertStringContainsString('Ist-Stunden im Nachweis 8,50', $texts);
+        $this->assertStringContainsString('Gleitzeit im Nachweis 0,50', $texts);
+    }
 }

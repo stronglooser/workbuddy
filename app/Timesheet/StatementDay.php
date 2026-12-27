@@ -13,6 +13,7 @@ final class StatementDay
      * @param  list<string>  $also  weitere Bezeichnungen unter der Zeile, etwa der Name eines Feiertags
      * @param  array<string, float>  $values  Stundenspalten, Schlüssel wie in Reader::COLUMNS
      * @param  list<array{0: string, 1: string}>  $missions  Einsätze mit Beginn und Ende
+     * @param  list<array{0: string, 1: string, 2: string}>  $details  weitere Unterzeilen mit Uhrzeit: Bezeichnung, Beginn, Ende
      */
     public function __construct(
         public readonly CarbonImmutable $date,
@@ -23,6 +24,7 @@ final class StatementDay
         public readonly ?string $plan = null,
         public readonly array $also = [],
         public readonly array $missions = [],
+        public readonly array $details = [],
     ) {}
 
     /** Wert einer Stundenspalte, null: Die Zelle ist leer. */
@@ -37,10 +39,33 @@ final class StatementDay
         return (int) round(($this->values['credit'] ?? 0.0) * 60);
     }
 
-    /** Alle Bezeichnungen des Tages in einer Zeile. */
+    /** Die Bezeichnungen des Tages in einer Zeile; bei vielen Unterzeilen gekürzt. */
     public function label(): string
     {
-        return implode(', ', [$this->text, ...$this->also]);
+        $also = array_values(array_unique($this->also));
+        $shown = array_slice($also, 0, 2);
+        $rest = count($also) - count($shown);
+
+        return implode(', ', [$this->text, ...$shown]).($rest > 0 ? " und {$rest} weitere" : '');
+    }
+
+    /**
+     * Unterzeilen mit Uhrzeit, deren Bezeichnung eines der Wörter enthält.
+     *
+     * @param  list<string>  $words
+     * @return list<array{0: string, 1: string, 2: string}>
+     */
+    public function detailsNamed(array $words): array
+    {
+        return array_values(array_filter($this->details, function (array $detail) use ($words) {
+            foreach ($words as $word) {
+                if (mb_stripos($detail[0], $word) !== false) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
     }
 
     /** @return array<string, mixed> */
@@ -55,6 +80,7 @@ final class StatementDay
             'plan' => $this->plan,
             'also' => $this->also,
             'missions' => $this->missions,
+            'details' => $this->details,
         ];
     }
 
@@ -70,6 +96,7 @@ final class StatementDay
             $data['plan'] ?? null,
             array_values($data['also'] ?? []),
             array_values($data['missions'] ?? []),
+            array_values($data['details'] ?? []),
         );
     }
 }

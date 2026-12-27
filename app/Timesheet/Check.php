@@ -21,7 +21,7 @@ use Carbon\CarbonImmutable;
 final class Check
 {
     /** Arten, bei denen laut Nachweis Dienst war. */
-    public const WORKING = ['work', 'standby'];
+    public const WORKING = ['work', 'standby', 'deployment'];
 
     /** Art laut Nachweis => Art der Abwesenheit in der App. */
     public const ABSENCES = ['vacation' => 'urlaub', 'sick' => 'krank', 'bu' => 'bu'];
@@ -56,7 +56,12 @@ final class Check
     /** Art des Tages laut Nachweis. */
     public static function kindOf(StatementDay $day, bool $holiday = false): string
     {
+        if (self::deploymentOf($day) !== null) {
+            return 'deployment';
+        }
+
         foreach (config('workbuddy.timesheet.kinds') as $kind => $words) {
+
             foreach ($words as $word) {
                 if (mb_stripos($day->text, $word) !== false) {
                     return $kind;
@@ -65,6 +70,24 @@ final class Check
         }
 
         return $holiday ? 'holiday' : 'other';
+    }
+
+    /**
+     * Ein Einsatz außerhalb des Dienstplans an diesem Tag, etwa aus der Rufbereitschaft.
+     *
+     * @return array{type: string, from: string, to: string}|null Schlüssel der Dienstart, erster Beginn, letztes Ende
+     */
+    public static function deploymentOf(StatementDay $day): ?array
+    {
+        foreach (config('workbuddy.timesheet.deployments') as $word => $type) {
+            $details = $day->detailsNamed([$word]);
+
+            if ($details !== []) {
+                return ['type' => $type, 'from' => $details[0][1], 'to' => end($details)[2]];
+            }
+        }
+
+        return null;
     }
 
     /** Tage mit Abweichung, ohne die vorläufigen. */
@@ -135,6 +158,7 @@ final class Check
 
             $this->compareEntries($check, $app, $wish);
             $this->checkFullShift($check);
+            $this->checkDayDuty($check);
         }
 
         $this->compareAbsences($calendar);
@@ -212,7 +236,7 @@ final class Check
             return;
         }
 
-        if ($absence && in_array($absence->type, self::VISIBLE_ABSENCES, true) && $check->kind !== 'other') {
+        if ($absence && in_array($absence->type, self::VISIBLE_ABSENCES, true) && ! in_array($check->kind, ['other', 'oncall'], true)) {
             $check->add(Finding::DEVIATION, "In der App steht {$absence->label()}, im Nachweis „{$check->day->text}“.");
         }
 
@@ -254,6 +278,27 @@ final class Check
         $flex = min($extra, $this->rules->number('flex_minutes') / 60);
 
         if ($day->value('actual') !== null && abs($day->value('actual') - $actual) > 0.011) {
+            $check->add(Finding::DEVIATION, "Ist-Stunden im Nachweis {$this->hours($day->value('actual'))}, aus den Stempelzeiten ergeben sich {$this->hours($actual)}.");
+        }
+
+        if (abs(($day->value('flex') ?? 0.0) - $flex) > 0.011) {
+            $check->add(Finding::DEVIATION, "Gleitzeit im Nachweis {$this->hours($day->value('flex') ?? 0.0)}, aus den Stempelzeiten ergeben sich {$this->hours($flex)}.");
+        }
+    }
+
+    /** Tagesdienst: Anwesenheit minus Pause sind die Ist-Stunden, der Unterschied zum Tageswert ist Gleitzeit. */
+    private function checkDayDuty(DayCheck $check): void
+    {
+        $day = $check->day;
+
+        if ($check->kind !== 'work' || ! in_array($day->plan, config('workbuddy.timesheet.day_duty_plans'), true) || ! $day->from || ! $day->to || $day->value('actual') === null) {
+            return;
+        }
+
+        $actual = ($this->clock($day->to) - $this->clock($day->from) - config('workbuddy.timesheet.day_duty_break_minutes')) / 60;
+        $flex = $actual - $this->rules->number('day_duty_hours');
+
+        if (abs($day->value('actual') - $actual) > 0.011) {
             $check->add(Finding::DEVIATION, "Ist-Stunden im Nachweis {$this->hours($day->value('actual'))}, aus den Stempelzeiten ergeben sich {$this->hours($actual)}.");
         }
 

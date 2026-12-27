@@ -28,6 +28,8 @@ return [
             ['key' => 'verfueger', 'name' => 'Verfüger, Dienst angetreten', 'short' => 'VD', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 1020],
             // Freiwilligendienst: Dienst plus 2 h, gebucht auf das Freiwilligendienst-Konto.
             ['key' => 'freiwillig', 'name' => 'Freiwilligendienst', 'short' => 'F', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 1080, 'account' => 'freiwillig'],
+            // Einsatz aus der Rufbereitschaft im Winterdienst: läuft über Überstunden, nicht über das Jahreskonto. Mit Fahrt zur Arbeit.
+            ['key' => 'winterdienst', 'name' => 'Winterdienst', 'short' => 'WD', 'starts_at' => '05:00', 'duration_minutes' => 480, 'credited_minutes' => 0],
         ],
         // Langfristiger Dienstplan: Dienst, Ruhe, Dienst, Ruhe, Ruhe, Ruhe. Einträge sind Schlüssel aus shift_types oder null für frei.
         'rotation_pattern' => ['24h', null, '24h', null, null, null],
@@ -119,7 +121,16 @@ return [
             'standby' => ['Vfü pass'],
             'work' => ['anwesend'],
             'rest' => ['Ruhetag'],
+            // Rufbereitschaft: kein Dienst und keine Abwesenheit, Einsätze daraus stehen in den Unterzeilen.
+            'oncall' => ['Rufb.'],
         ],
+        // Unterzeilen mit Uhrzeit, die ein eigener Einsatz außerhalb des Dienstplans sind: Wort => Schlüssel der Dienstart.
+        'deployments' => ['WD Agent Fläche' => 'winterdienst'],
+        // Unterzeilen mit Uhrzeit, die beim Übernehmen als Notiz am Dienst stehen: Wort => Bezeichnung.
+        'activities' => ['SACHGEBIET' => 'Sachgebiet', 'NACHBESPR' => 'Nachbesprechung'],
+        // Kürzel, bei denen ein Tagesdienst geplant war, und die Pause, die von der Anwesenheit abgeht.
+        'day_duty_plans' => ['WTAG'],
+        'day_duty_break_minutes' => 45,
         // Kürzel der Spalte „TAZP" => Schlüssel der Dienstart, die beim Übernehmen angelegt wird.
         'plan_types' => ['W24' => '24h', 'WS24' => 'split', 'WTAG' => 'tag', 'WVPA' => 'verfueger_frei'],
         // Kürzel, bei denen ein ganzer 24-Stunden-Dienst geplant war: Dafür gelten Schichtwert und Gleitzeitregel.

@@ -50,7 +50,7 @@ final class Reader
     ];
 
     /** Hochzählen, wenn der Leser mehr oder anderes liest: Gespeicherte Nachweise werden dann aus der PDF neu eingelesen. */
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     private const DATE = '/^(\d{2})\.(\d{2})\.(\d{4})$/';
 
@@ -117,23 +117,45 @@ final class Reader
         $open = null;
 
         foreach (array_merge(...$tables) as $row) {
-            if ($row['day'] !== null) {
-                if (! checkdate($from->month, $row['day'], $from->year)) {
+            $key = $row['day'] !== null && checkdate($from->month, $row['day'], $from->year)
+                ? $from->setDay($row['day'])->format('Y-m-d')
+                : null;
+
+            if ($row['day'] !== null && $key === null) {
+                continue;
+            }
+
+            if ($key !== null && ! isset($days[$key])) {
+                $open = $key;
+                $days[$open] = ['text' => $row['text'], 'from' => $row['from'], 'to' => $row['to'], 'values' => $row['values'], 'plan' => $row['plan'], 'also' => [], 'missions' => [], 'details' => []];
+            } elseif ($key === null && $row['text'] === 'Summe') {
+                $sums = $row['values'];
+                $open = null;
+            } elseif (($key ?? $open) !== null && $row['text'] !== '') {
+                // Unterzeile, oder derselbe Tag steht ein zweites Mal da (Feiertag plus weitere Buchung).
+                $open = $key ?? $open;
+                $timed = $row['from'] && $row['to'] && ! ($row['from'] === '00:00' && $row['to'] === '00:00');
+
+                if (mb_strtoupper($row['text']) === 'EINSATZ') {
+                    if ($timed) {
+                        $days[$open]['missions'][] = [$row['from'], $row['to']];
+                    }
+
                     continue;
                 }
 
-                $open = $from->setDay($row['day'])->format('Y-m-d');
-                $days[$open] = ['text' => $row['text'], 'from' => $row['from'], 'to' => $row['to'], 'values' => $row['values'], 'plan' => $row['plan'], 'also' => [], 'missions' => []];
-            } elseif ($row['text'] === 'Summe') {
-                $sums = $row['values'];
-                $open = null;
-            } elseif ($open !== null && $row['text'] !== '') {
-                if (mb_strtoupper($row['text']) === 'EINSATZ') {
-                    if ($row['from'] && $row['to']) {
-                        $days[$open]['missions'][] = [$row['from'], $row['to']];
+                $days[$open]['also'][] = $row['text'];
+                $days[$open]['values'] += $row['values'];
+
+                if ($timed) {
+                    $last = array_key_last($days[$open]['details']);
+
+                    // Über Mitternacht steht dieselbe Tätigkeit in zwei Zeilen.
+                    if ($last !== null && $days[$open]['details'][$last][0] === $row['text'] && $days[$open]['details'][$last][2] === '00:00' && $row['from'] === '00:00') {
+                        $days[$open]['details'][$last][2] = $row['to'];
+                    } else {
+                        $days[$open]['details'][] = [$row['text'], $row['from'], $row['to']];
                     }
-                } else {
-                    $days[$open]['also'][] = $row['text'];
                 }
             }
         }
@@ -162,7 +184,7 @@ final class Reader
         $clean = [];
 
         foreach ($texts as $text) {
-            $word = trim(mb_convert_encoding($text['text'], 'UTF-8', 'Windows-1252'));
+            $word = trim(preg_replace('/\s+/u', ' ', mb_convert_encoding($text['text'], 'UTF-8', 'Windows-1252')));
 
             if ($word !== '') {
                 $clean[] = ['x' => $text['x'], 'y' => $text['y'], 'text' => $word];
@@ -294,7 +316,10 @@ final class Reader
             $isDay = $row['day'] !== null && ($row['plan'] !== null || $row['text'] !== '');
             $known = $isDay || in_array(mb_strtoupper($row['text']), ['EINSATZ', 'SUMME'], true);
 
-            if ($strict ? ($known || ($afterDay && $row['day'] === null && $row['text'] !== '' && $row['values'] === [])) : ($row['day'] !== null || $row['text'] !== '')) {
+            // Unterzeilen tragen wie Tageszeilen das Kürzel des Tages; so sind sie auch am Seitenanfang sicher erkennbar.
+            $subRow = $row['day'] === null && $row['text'] !== '' && $row['values'] === [] && ($afterDay || $row['plan'] !== null);
+
+            if ($strict ? ($known || $subRow) : ($row['day'] !== null || $row['text'] !== '')) {
                 $rows[] = $row;
             }
 
@@ -326,7 +351,8 @@ final class Reader
                 continue;
             }
 
-            if (str_starts_with($line[0]['text'], 'Abwesenheitsansprüche')) {
+            // Darunter folgen andere Tabellen der Monatsübersicht.
+            if (array_intersect(array_column($line, 'text'), ['Abwesenheitsansprüche', 'Zeitumbuchungsvorgaben']) !== []) {
                 break;
             }
 
