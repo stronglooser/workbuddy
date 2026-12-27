@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Models\ShiftType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
@@ -20,7 +21,10 @@ final class SetUpNewUser
         $ids = [];
 
         foreach (config('workbuddy.defaults.shift_types') as $sort => $type) {
-            $ids[$type['key']] = $user->shiftTypes()->create([
+            $ids[$type['key']] = $user->shiftTypes()->forceCreate([
+                'user_id' => $user->id,
+                'key' => $type['key'],
+                'account' => $type['account'] ?? ShiftType::ACCOUNT_YEAR,
                 'name' => $type['name'],
                 'short' => $type['short'],
                 'starts_at' => $type['starts_at'],

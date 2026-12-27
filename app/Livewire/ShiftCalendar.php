@@ -4,6 +4,8 @@ namespace App\Livewire;
 
 use App\Models\Shift;
 use App\Models\User;
+use App\Regulations\Rulebook;
+use App\Schedule\Holidays;
 use App\Schedule\PlannedShift;
 use App\Schedule\Schedule;
 use App\Schedule\WallClock;
@@ -243,6 +245,44 @@ class ShiftCalendar extends Component
         $this->resetForm();
     }
 
+    /**
+     * Der Jahresdienstplan weicht an diesem Tag vom Muster ab: zusätzlicher
+     * Plantag (true) oder kein Plantag (false).
+     */
+    public function setPlanDay(bool $duty): void
+    {
+        if ($this->selected === null) {
+            return;
+        }
+
+        $date = CarbonImmutable::parse($this->selected);
+        $schedule = Schedule::for($this->user());
+        $rule = $schedule->ruleOn($date);
+        $typeId = null;
+
+        if ($duty) {
+            // Die Dienstart des Musters, sonst der 24-Stunden-Dienst der Vorbelegung.
+            $typeId = collect($rule?->pattern)->filter()->first()
+                ?? $this->user()->shiftTypes()->active()->orderByRaw("case when `key` = '24h' then 0 else 1 end")->value('id');
+
+            if ($typeId === null) {
+                return;
+            }
+        }
+
+        // Entspricht der Wunsch dem Muster, braucht es keine Ausnahme.
+        if (($rule?->shiftTypeIdOn($date) !== null) === $duty) {
+            $this->user()->planExceptions()->whereDate('date', $this->selected)->delete();
+        } else {
+            $exception = $this->user()->planExceptions()->whereDate('date', $this->selected)->first()
+                ?? $this->user()->planExceptions()->make(['date' => $date]);
+            $exception->shift_type_id = $typeId;
+            $exception->save();
+        }
+
+        $this->resetForm();
+    }
+
     public function render(): View
     {
         $first = $this->firstOfMonth();
@@ -261,7 +301,21 @@ class ShiftCalendar extends Component
             }
         }
 
+        $rules = Rulebook::for($this->user());
+        $holidays = [];
+
+        foreach (array_unique([$first->startOfWeek()->year, $first->year, $last->endOfWeek()->year]) as $year) {
+            $holidays += Holidays::forYear($year, $rules->state(), config('workbuddy.defaults.special_days'), $rules->int('holiday_last_weekday'));
+        }
+
+        $selectedDate = $this->selected ? CarbonImmutable::parse($this->selected) : null;
+
         return view('livewire.shift-calendar', [
+            'provisional' => (bool) $schedule->ruleOn($last)?->isProvisionalOn($last),
+            'planDuty' => $selectedDate ? $schedule->ruleShiftOn($selectedDate) !== null : false,
+            'planException' => $selectedDate ? $schedule->exceptionOn($selectedDate) !== null : false,
+            'holidays' => $holidays,
+            'holidayMinutes' => $rules->minutes('holiday_credit_hours'),
             'first' => $first,
             'today' => $now->startOfDay(),
             'days' => $days,

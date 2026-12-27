@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Account\YearAccount;
 use App\Models\Absence;
+use App\Regulations\Rulebook;
 use App\Schedule\Schedule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,23 +21,20 @@ class AbsenceController extends Controller
 
         $absences = $user->absences()->orderBy('starts_on')->get();
 
-        // Wie viele Regeldienste trifft die Abwesenheit tatsächlich?
-        $hits = [];
+        // Was zählt die Abwesenheit: Schichten nach Dienstplan oder Lehrgangstage, und wie viele Stunden?
+        $rules = Rulebook::for($user);
+        $counts = [];
         foreach ($absences as $absence) {
-            $hits[$absence->id] = ['shifts' => 0, 'possible' => 0];
-            foreach ($schedule->days($absence->starts_on, $absence->ends_on) as $day) {
-                foreach ($day->shifts as $shift) {
-                    if ($shift->coveredByAbsence && ! $shift->isCancelled() && $day->absence?->is($absence)) {
-                        $hits[$absence->id][$shift->isPossible() ? 'possible' : 'shifts']++;
-                    }
-                }
-            }
+            $units = count(YearAccount::countedDates($schedule, $absence));
+            $each = $rules->minutes($absence->countsDays() ? 'day_duty_hours' : 'shift_credit_hours');
+            $counts[$absence->id] = ['units' => $units, 'minutes' => $units * $each];
         }
 
         return view('absences.index', [
             'upcoming' => $absences->filter(fn (Absence $a) => $a->ends_on->format('Y-m-d') >= $today)->values(),
             'past' => $absences->filter(fn (Absence $a) => $a->ends_on->format('Y-m-d') < $today)->reverse()->values(),
-            'hits' => $hits,
+            'counts' => $counts,
+            'rules' => $rules,
             'editing' => $request->filled('bearbeiten')
                 ? $user->absences()->find($request->integer('bearbeiten'))
                 : null,
@@ -69,13 +68,19 @@ class AbsenceController extends Controller
             'type' => ['required', Rule::in(array_keys(Absence::TYPES))],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'units' => ['nullable', 'integer', 'min:0', 'max:366'],
             'note' => ['nullable', 'string', 'max:500'],
         ], [], [
             'type' => 'Art',
             'starts_on' => 'Von',
             'ends_on' => 'Bis',
+            'units' => 'Zählt als',
             'note' => 'Notiz',
         ]);
+
+        // Eine eigene Zahl gibt es nur, wo Schichten oder Lehrgangstage gezählt werden.
+        $counted = in_array($data['type'], [...Absence::SHIFT_BASED, 'fortbildung'], true);
+        $data['units'] = $counted && isset($data['units']) ? (int) $data['units'] : null;
 
         // Übernachtung gibt es nur beim Lehrgang.
         $data['overnight'] = $data['type'] === 'fortbildung' && $request->boolean('overnight');

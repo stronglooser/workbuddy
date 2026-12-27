@@ -1,9 +1,11 @@
 <?php
 
 use App\Http\Controllers\AbsenceController;
+use App\Http\Controllers\AccountController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RotationRuleController;
+use App\Http\Controllers\RulesController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\ShiftTypeController;
 use App\Http\Controllers\StartController;
@@ -26,6 +28,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/', StartController::class)->name('start');
     Route::view('/dienste', 'shifts.index')->name('shifts.index');
 
+    Route::get('/konto', AccountController::class)->name('account.index');
+    Route::get('/regeln', [RulesController::class, 'show'])->name('rules.show');
+
     Route::get('/abwesenheiten', [AbsenceController::class, 'index'])->name('absences.index');
     Route::post('/abwesenheiten', [AbsenceController::class, 'store'])->name('absences.store');
     Route::put('/abwesenheiten/{absence}', [AbsenceController::class, 'update'])->name('absences.update');
@@ -41,6 +46,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/einstellungen/dienstarten', [ShiftTypeController::class, 'store'])->name('shift-types.store');
     Route::put('/einstellungen/dienstarten/{shiftType}', [ShiftTypeController::class, 'update'])->name('shift-types.update');
     Route::post('/einstellungen/dienstarten/{shiftType}/archiv', [ShiftTypeController::class, 'archive'])->name('shift-types.archive');
+
+    Route::get('/einstellungen/regelwerte', [RulesController::class, 'edit'])->name('rules.edit');
+    Route::put('/einstellungen/regelwerte', [RulesController::class, 'update'])->name('rules.update');
 
     Route::get('/einstellungen/rotation', [RotationRuleController::class, 'index'])->name('rotation.index');
     Route::delete('/einstellungen/rotation/{rule}', [RotationRuleController::class, 'destroy'])->name('rotation.destroy');

@@ -3,6 +3,7 @@
 namespace App\Schedule;
 
 use App\Models\Absence;
+use App\Models\PlanException;
 use App\Models\RotationRule;
 use App\Models\Shift;
 use App\Models\ShiftType;
@@ -21,6 +22,9 @@ final class Schedule
 
     /** @var Collection<int, ShiftType>|null */
     private ?Collection $types = null;
+
+    /** @var Collection<string, PlanException>|null */
+    private ?Collection $exceptions = null;
 
     public function __construct(private readonly User $user) {}
 
@@ -109,10 +113,17 @@ final class Schedule
         return array_slice($found, 0, $limit);
     }
 
+    /**
+     * Der Dienst, den der Jahresdienstplan an diesem Tag vorsieht: nach dem
+     * Muster der Rotationsregel, es sei denn, der Tag ist als Ausnahme hinterlegt.
+     */
     public function ruleShiftOn(CarbonImmutable $date): ?PlannedShift
     {
-        $rule = $this->rules()->first(fn (RotationRule $rule) => $rule->appliesOn($date));
-        $type = $rule ? $this->types()->get($rule->shiftTypeIdOn($date)) : null;
+        $rule = $this->ruleOn($date);
+        $exception = $this->exceptions()->get($date->format('Y-m-d'));
+
+        $typeId = $exception ? $exception->shift_type_id : $rule?->shiftTypeIdOn($date);
+        $type = $typeId ? $this->types()->get($typeId) : null;
 
         if (! $type) {
             return null;
@@ -120,9 +131,19 @@ final class Schedule
 
         [$start, $end] = WallClock::span($date, $type->starts_at, $type->duration_minutes);
 
-        $status = $rule->confirm_required ? Shift::STATUS_POSSIBLE : Shift::STATUS_PLANNED;
+        $status = ($rule?->confirm_required ?? true) ? Shift::STATUS_POSSIBLE : Shift::STATUS_PLANNED;
 
         return new PlannedShift($date, $type, $start, $end, Shift::ORIGIN_RULE, $status, $type->credited_minutes);
+    }
+
+    public function ruleOn(CarbonImmutable $date): ?RotationRule
+    {
+        return $this->rules()->first(fn (RotationRule $rule) => $rule->appliesOn($date));
+    }
+
+    public function exceptionOn(CarbonImmutable $date): ?PlanException
+    {
+        return $this->exceptions()->get($date->format('Y-m-d'));
     }
 
     /**
@@ -176,6 +197,13 @@ final class Schedule
             ->orderByDesc('valid_from')
             ->orderByDesc('id')
             ->get();
+    }
+
+    /** @return Collection<string, PlanException> nach Datum */
+    private function exceptions(): Collection
+    {
+        return $this->exceptions ??= $this->user->planExceptions()->get()
+            ->keyBy(fn (PlanException $exception) => $exception->date->format('Y-m-d'));
     }
 
     /** @return Collection<int, ShiftType> */

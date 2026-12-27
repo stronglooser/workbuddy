@@ -27,6 +27,13 @@
         @error('referenceDate') <p class="error">{{ $message }}</p> @enderror
     </div>
 
+    <div>
+        <label class="label" for="rule-verified">Mit dem Jahresplan abgeglichen bis <span class="font-normal text-muted">(freiwillig)</span></label>
+        <input class="field" id="rule-verified" type="date" wire:model="verifiedUntil">
+        <p class="mt-1.5 text-sm text-muted">Der Jahresplan weicht an einzelnen Tagen vom Muster ab. Solche Tage änderst du im Kalender. Alles nach diesem Datum zeigt die App als vorläufig.</p>
+        @error('verifiedUntil') <p class="error">{{ $message }}</p> @enderror
+    </div>
+
     <fieldset class="flex flex-col gap-2">
         <legend class="label">Muster, das sich wiederholt</legend>
         @foreach ($pattern as $index => $value)

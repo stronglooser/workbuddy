@@ -9,10 +9,20 @@
 @endphp
 
 @section('content')
-    @include('partials.page-header', ['title' => 'Mehr', 'lead' => 'Dienstplan, Design, Kalender-Abo und Konto.'])
+    @include('partials.page-header', ['title' => 'Mehr', 'lead' => 'Regeln, Dienstplan, Design, Kalender-Abo und Zugang.'])
 
     <main class="flex flex-col gap-4">
         <section class="list">
+            <a href="{{ route('rules.show') }}" class="row">
+                <span class="text-[15px] font-semibold">Spielregeln</span>
+                <span class="ml-auto text-[15px] text-muted">einfach erklärt</span>
+                @include('partials.chevron')
+            </a>
+            <a href="{{ route('rules.edit') }}" class="row">
+                <span class="text-[15px] font-semibold">Regelwerte</span>
+                <span class="ml-auto text-[15px] text-muted">Soll, Urlaub, Feiertage</span>
+                @include('partials.chevron')
+            </a>
             <a href="{{ route('rotation.index') }}" class="row">
                 <span class="text-[15px] font-semibold">Rotationsregel</span>
                 <span class="ml-auto text-[15px] text-muted">Dienstrhythmus</span>

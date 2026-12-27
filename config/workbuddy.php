@@ -17,15 +17,63 @@ return [
             // duration_minutes: Anwesenheit, credited_minutes: angerechnete Arbeitszeit.
             ['key' => '24h', 'name' => '24 h Dienst', 'short' => '24', 'starts_at' => '07:00', 'duration_minutes' => 1440, 'credited_minutes' => 960],
             ['key' => 'tag', 'name' => 'Tagesdienst', 'short' => 'T', 'starts_at' => '07:00', 'duration_minutes' => 480, 'credited_minutes' => 480],
-            // Geteilter Dienst: angerechnet wird die Anwesenheit laut Stempeluhr, je Dienst einzutragen.
+            // Geteilter Dienst: angerechnet wird die bewertete Zeit nach Rahmendienstplan, je Dienst einzutragen.
             ['key' => 'split', 'name' => 'Splitdienst', 'short' => 'S', 'starts_at' => '07:00', 'duration_minutes' => 720, 'credited_minutes' => 720],
             ['key' => 'zusatz', 'name' => 'Zusatzdienst', 'short' => 'Z', 'starts_at' => '07:00', 'duration_minutes' => 1440, 'credited_minutes' => 960],
             ['key' => 'tausch', 'name' => 'Tauschdienst', 'short' => 'TD', 'starts_at' => '07:00', 'duration_minutes' => 1440, 'credited_minutes' => 960],
+            // Verfüger: Bereitschaft am Morgen. Ohne Abruf 2 h, mit Abruf der Dienst plus 1 h.
+            ['key' => 'verfueger_frei', 'name' => 'Verfüger, nicht gebraucht', 'short' => 'V', 'starts_at' => '06:30', 'duration_minutes' => 120, 'credited_minutes' => 120],
+            ['key' => 'verfueger', 'name' => 'Verfüger, Dienst angetreten', 'short' => 'VD', 'starts_at' => '07:00', 'duration_minutes' => 1440, 'credited_minutes' => 1020],
+            // Freiwilligendienst: Dienst plus 2 h, gebucht auf das Freiwilligendienst-Konto.
+            ['key' => 'freiwillig', 'name' => 'Freiwilligendienst', 'short' => 'F', 'starts_at' => '07:00', 'duration_minutes' => 1440, 'credited_minutes' => 1080, 'account' => 'freiwillig'],
         ],
-        // Ein Tag Dienst, ein Tag frei. Einträge sind Schlüssel aus shift_types oder null für frei.
-        'rotation_pattern' => ['24h', null],
+        // Langfristiger Dienstplan: Dienst, Ruhe, Dienst, Ruhe, Ruhe, Ruhe. Einträge sind Schlüssel aus shift_types oder null für frei.
+        'rotation_pattern' => ['24h', null, '24h', null, null, null],
         // true: Der Rhythmus nennt nur mögliche Diensttage; echte Dienste werden im Kalender bestätigt.
         'rotation_confirm' => true,
+
+        /*
+        | Regelwerte der Dienststelle. Jeder Wert lässt sich je Benutzer unter
+        | „Regelwerte" überschreiben; gespeichert wird nur die Abweichung.
+        */
+        'rules' => [
+            // Jahresarbeitszeit: Anwesenheit und geschuldete Arbeitszeit in Stunden, Schichten im Jahr.
+            'annual_presence_hours' => 2880,
+            'annual_target_hours' => 1920,
+            'shifts_per_year' => 120,
+            'part_time_percent' => 100,
+            // Wert einer 24-Stunden-Schicht und eines Tagesdienstes auf dem Jahreskonto, in Stunden.
+            'shift_credit_hours' => 16,
+            'day_duty_hours' => 8,
+            // Urlaub in Schichten, kleinster Block in Schichten.
+            'vacation_shifts' => 14,
+            'vacation_block_min_shifts' => 3,
+            // Blockierungstage (BU) im Jahr und höchstens am Stück.
+            'bu_days' => 18,
+            'bu_days_in_row' => 3,
+            'lock_days' => 3,
+            // Schichten je Kalendermonat: mindestens, höchstens, höchstens mit Zustimmung des Betriebsrats.
+            'month_min_shifts' => 8,
+            'month_max_shifts' => 11,
+            'month_max_shifts_council' => 12,
+            // Feiertage: Gutschrift für alle, Zuschlag bei geleisteter 24-Stunden-Schicht.
+            'holiday_credit_hours' => 16,
+            'holiday_worked_extra_hours' => 16,
+            // Letzter Wochentag, an dem ein gesetzlicher Feiertag zählt (5 = Freitag, 6 = Samstag, 7 = Sonntag).
+            'holiday_last_weekday' => 6,
+            // Bundesland für die gesetzlichen Feiertage (Kürzel wie NW), null: nur bundesweite Feiertage.
+            'state' => env('WORKBUDDY_STATE', 'NW'),
+            'flex_minutes' => 15,
+            // Ampelmodell: Reicht dieser Schnitt je verbleibendem Monat bis zum Jahressoll? Bis grün, bis gelb, darüber rot.
+            'ampel_green_hours' => 160,
+            'ampel_yellow_hours' => 168,
+            // Jahresende: Anteil eines Plus, der ins Überstundenkonto geht, und Schichten, die ins Folgejahr dürfen.
+            'overtime_transfer_percent' => 95,
+            'carry_over_shifts' => 3,
+        ],
+
+        // Tage, die wie ein Feiertag gutgeschrieben werden, ohne gesetzlicher Feiertag zu sein.
+        'special_days' => ['rosenmontag', 'heiligabend', 'silvester'],
     ],
 
     'themes' => ['blau', 'sand', 'rot'],

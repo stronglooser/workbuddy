@@ -24,6 +24,8 @@
     --color-nav: var(--wb-nav);
     --color-on-nav: var(--wb-on-nav);
     --color-danger: var(--wb-danger);
+    --color-ok: var(--wb-ok);
+    --color-warn: var(--wb-warn);
     --color-field: var(--wb-field);
     --color-field-line: var(--wb-field-line);
 }
@@ -31,6 +33,9 @@
 /* Eingabefelder setzen sich von der Karte ab: Grundton der Seite, kräftigerer Rand. */
 :root {
     --wb-field: var(--wb-bg);
+    /* Ampel des Jahreskontos: in allen Uniform-Designs gleich. */
+    --wb-ok: #2f9e5a;
+    --wb-warn: #e3a008;
     --wb-field-line: color-mix(in srgb, var(--wb-fg) 26%, transparent);
 }
 
@@ -333,6 +338,12 @@
 
     .day-selected {
         box-shadow: 0 0 0 2px var(--wb-bg), 0 0 0 4px var(--wb-muted);
+    }
+
+    /* Feiertag: kurzer Strich unter der Zahl. */
+    .day-holiday::before {
+        content: '';
+        @apply absolute bottom-[5px] left-1/2 h-[3px] w-3 -translate-x-1/2 rounded-full bg-danger;
     }
 
     .day-extra::after {

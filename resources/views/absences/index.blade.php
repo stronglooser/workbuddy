@@ -5,7 +5,7 @@
 @php use App\Models\Absence; @endphp
 
 @section('content')
-    @include('partials.page-header', ['title' => 'Abwesenheiten', 'lead' => 'Urlaub, Krankheit, Lehrgang und Freischichten.'])
+    @include('partials.page-header', ['title' => 'Abwesenheiten', 'lead' => 'Urlaub, BU-Tage, Krankheit, Lehrgang und freie Tage.'])
 
     <main class="flex flex-col gap-4">
         <form method="POST" class="card flex flex-col gap-3.5" id="formular"
@@ -40,6 +40,12 @@
                 <span>Lehrgang mit Übernachtung <span class="block text-sm font-normal text-muted">Gilt nur für Lehrgänge. Die Stunden bleiben gleich.</span></span>
             </label>
             <div>
+                <label class="label" for="units">Zählt als <span class="font-normal text-muted">(freiwillig)</span></label>
+                <input class="field" id="units" name="units" type="number" inputmode="numeric" min="0" max="366" step="1" placeholder="automatisch" value="{{ old('units', $editing?->units) }}">
+                <p class="mt-1.5 text-sm text-muted">Urlaub und Krank zählen in Schichten nach deinem Dienstplan, ein Lehrgang in Tagen. Leer lassen, dann rechnet die App. <a class="underline" href="{{ route('rules.show') }}#urlaub">So wird gezählt</a></p>
+                @error('units') <p class="error">{{ $message }}</p> @enderror
+            </div>
+            <div>
                 <label class="label" for="note">Notiz <span class="font-normal text-muted">(freiwillig)</span></label>
                 <input class="field" id="note" name="note" type="text" maxlength="500" value="{{ old('note', $editing?->note) }}">
                 @error('note') <p class="error">{{ $message }}</p> @enderror
@@ -62,9 +68,15 @@
                             <span class="text-[15px] font-bold">{{ $absence->label() }}</span>
                             <span class="text-sm text-muted">
                                 {{ $absence->starts_on->isoFormat('D.M.YYYY') }}@if (! $absence->starts_on->equalTo($absence->ends_on)) – {{ $absence->ends_on->isoFormat('D.M.YYYY') }}@endif
-                                @php $hit = $hits[$absence->id]; @endphp
-                                @if ($hit['shifts'] > 0) · trifft {{ $hit['shifts'] }} {{ $hit['shifts'] === 1 ? 'Dienst' : 'Dienste' }} @endif
-                                @if ($hit['possible'] > 0) · {{ $hit['possible'] }} {{ $hit['possible'] === 1 ? 'möglicher Diensttag' : 'mögliche Diensttage' }} @endif
+                                @php $count = $counts[$absence->id]; @endphp
+                                @if ($absence->countsShifts())
+                                    · {{ $count['units'] }} {{ $count['units'] === 1 ? 'Schicht' : 'Schichten' }}, {{ \App\Models\ShiftType::formatDuration($count['minutes']) }}
+                                @elseif ($absence->countsDays())
+                                    · {{ $count['units'] }} {{ $count['units'] === 1 ? 'Tag' : 'Tage' }}, {{ \App\Models\ShiftType::formatDuration($count['minutes']) }}
+                                @else
+                                    · {{ $absence->calendarDays() }} {{ $absence->calendarDays() === 1 ? 'Tag' : 'Tage' }}
+                                @endif
+                                @if ($absence->units !== null) (eigene Zahl) @endif
                             </span>
                             @if ($absence->note)
                                 <span class="text-sm">{{ $absence->note }}</span>
