@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Übernimmt Termine aus einer hochgeladenen Kalenderdatei als Dienste und
+ * Übernimmt Termine aus einer hochgeladenen Datei (Jahresübersicht aus
+ * Supershift als PDF oder Kalenderdatei .ics) als Dienste und
  * Abwesenheiten. Die Datei liegt nur bis zur Übernahme auf dem Server.
  */
 final class CalendarImport
@@ -67,7 +68,9 @@ final class CalendarImport
     /** @throws UnreadableCalendar */
     private static function fromContent(User $user, string $content): self
     {
-        $events = (new IcsReader(config('app.timezone')))->read($content);
+        $events = SupershiftPdfReader::accepts($content)
+            ? (new SupershiftPdfReader)->read($content)
+            : (new IcsReader(config('app.timezone')))->read($content);
 
         if ($events === []) {
             throw new UnreadableCalendar('In der Datei stehen keine Termine.');
@@ -82,7 +85,7 @@ final class CalendarImport
 
     private static function path(User $user): string
     {
-        return "imports/{$user->id}.ics";
+        return "imports/{$user->id}.dat";
     }
 
     /** @return list<ImportedEvent> */
@@ -94,14 +97,14 @@ final class CalendarImport
     /**
      * Termine nach Titel gebündelt, die häufigsten zuerst.
      *
-     * @return list<array{key: string, title: string, events: list<ImportedEvent>}>
+     * @return list<array{key: string, title: string, color: ?string, events: list<ImportedEvent>}>
      */
     public function groups(): array
     {
         $groups = [];
 
         foreach ($this->events as $event) {
-            $groups[$event->groupKey()] ??= ['key' => $event->groupKey(), 'title' => $event->title, 'events' => []];
+            $groups[$event->groupKey()] ??= ['key' => $event->groupKey(), 'title' => $event->title, 'color' => $event->color, 'events' => []];
             $groups[$event->groupKey()]['events'][] = $event;
         }
 
@@ -360,7 +363,8 @@ final class CalendarImport
     {
         $parts = [];
 
-        if ($this->normalize($event->title) !== $this->normalize($targetName)) {
+        // Ein Symbol aus der PDF hat keinen eigenen Namen, der sich zu merken lohnt.
+        if ($event->color === null && $this->normalize($event->title) !== $this->normalize($targetName)) {
             $parts[] = $event->title;
         }
 

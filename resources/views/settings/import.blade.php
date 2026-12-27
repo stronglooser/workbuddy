@@ -3,7 +3,7 @@
 @section('title', 'Import')
 
 @section('content')
-    @include('partials.page-header', ['title' => 'Import', 'back' => route('settings.index'), 'lead' => 'Dienste und Abwesenheiten aus einer Kalenderdatei übernehmen, zum Beispiel aus Supershift.'])
+    @include('partials.page-header', ['title' => 'Import', 'back' => route('settings.index'), 'lead' => 'Dienste und Abwesenheiten aus Supershift oder einer Kalenderdatei übernehmen.'])
 
     <main class="flex flex-col gap-4">
         @if ($waiting)
@@ -16,10 +16,10 @@
         @else
             <form method="POST" action="{{ route('import.store') }}" enctype="multipart/form-data" class="card flex flex-col gap-3.5">
                 @csrf
-                <h2 class="text-lg">Kalenderdatei wählen</h2>
+                <h2 class="text-lg">Datei wählen</h2>
                 <div>
-                    <label class="label" for="calendar">Datei mit der Endung .ics <span class="font-normal text-muted">(höchstens {{ $maxMegabytes }} MB)</span></label>
-                    <input class="field" id="calendar" name="calendar" type="file" required accept=".ics,text/calendar">
+                    <label class="label" for="calendar">Jahresübersicht aus Supershift (.pdf) oder Kalenderdatei (.ics) <span class="font-normal text-muted">(höchstens {{ $maxMegabytes }} MB)</span></label>
+                    <input class="field" id="calendar" name="calendar" type="file" required accept=".pdf,.ics,application/pdf,text/calendar">
                     @error('calendar') <p class="error">{{ $message }}</p> @enderror
                 </div>
                 <button class="btn" type="submit">Hochladen und ansehen</button>
@@ -28,16 +28,16 @@
 
             <section class="card flex flex-col gap-3">
                 <h2 class="text-lg">So kommst du an die Datei</h2>
-                <p class="text-[15px] text-muted">Supershift selbst gibt keine Datei aus, schreibt die Dienste aber in einen Kalender („Kalender-Export“ in Supershift). Diesen Kalender holst du als Datei:</p>
                 <div>
-                    <h3>Am Mac</h3>
-                    <p class="text-[15px] text-muted">In der App Kalender links den Kalender mit den Diensten anklicken, dann oben Ablage, Exportieren, Exportieren. Die gespeicherte Datei hier hochladen.</p>
+                    <h3>Aus Supershift als PDF</h3>
+                    <p class="text-[15px] text-muted">In Supershift die Jahresübersicht als PDF exportieren und hier hochladen. Die PDF kennt je Tag nur das farbige Symbol, keine Namen und keine Uhrzeiten. In der Vorschau wählst du deshalb einmal je Farbe, welcher Dienst das ist. Übernommen wird mit den üblichen Zeiten der Dienstart.</p>
+                    <p class="mt-1.5 text-[15px] text-muted">Was in der Jahresübersicht kein Symbol hat, etwa Urlaub, trägst du danach von Hand ein.</p>
                 </div>
                 <div>
-                    <h3>Am iPhone</h3>
-                    <p class="text-[15px] text-muted">In der App Kalender unten auf Kalender, beim Kalender mit den Diensten auf das i, „Öffentlicher Kalender“ einschalten und den Link kopieren. Den Link in Safari einfügen, vorne „webcal“ durch „https“ ersetzen und öffnen. Die geladene Datei hier hochladen und den öffentlichen Kalender danach wieder ausschalten.</p>
+                    <h3>Aus einem Kalender als .ics</h3>
+                    <p class="text-[15px] text-muted">Schreibt Supershift deine Dienste in einen Kalender, geht auch dessen Datei, mit Namen und Uhrzeiten. Am Mac in der App Kalender den Kalender anklicken, dann oben Ablage, Exportieren, Exportieren.</p>
                 </div>
-                <p class="text-sm text-muted">Stehen in dem Kalender auch private Termine, ist das kein Problem: Übernommen wird nur, was du in der Vorschau zuordnest.</p>
+                <p class="text-sm text-muted">Private Termine in der Datei sind kein Problem: Übernommen wird nur, was du in der Vorschau zuordnest.</p>
             </section>
         @endif
     </main>

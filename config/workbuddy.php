@@ -85,7 +85,7 @@ return [
     ],
 
     /*
-    | Import aus einer Kalenderdatei (.ics), etwa dem Kalender, in den Supershift die Dienste schreibt.
+    | Import aus der Jahresübersicht von Supershift (.pdf) oder einer Kalenderdatei (.ics).
     */
     'import' => [
         'max_kilobytes' => 2048,

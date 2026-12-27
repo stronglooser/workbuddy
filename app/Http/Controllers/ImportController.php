@@ -20,10 +20,10 @@ class ImportController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        // Kalenderdateien kommen je nach Gerät mit unterschiedlichem Dateityp an; geprüft wird der Inhalt.
+        // Die Dateien kommen je nach Gerät mit unterschiedlichem Dateityp an; geprüft wird der Inhalt.
         $request->validate([
             'calendar' => ['required', 'file', 'max:'.config('workbuddy.import.max_kilobytes')],
-        ], [], ['calendar' => 'Kalenderdatei']);
+        ], [], ['calendar' => 'Datei']);
 
         try {
             CalendarImport::store($request->user(), $request->file('calendar')->get());
