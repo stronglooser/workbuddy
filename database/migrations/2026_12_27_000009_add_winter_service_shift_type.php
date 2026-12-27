@@ -30,6 +30,7 @@ return new class extends Migration
                 'account' => $type['account'] ?? 'jahr',
                 'commute' => $type['commute'] ?? true,
                 'sort' => (int) DB::table('shift_types')->where('user_id', $userId)->max('sort') + 1,
+                'archived_at' => ($type['archived'] ?? false) ? now() : null,
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);

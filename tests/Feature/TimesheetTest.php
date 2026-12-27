@@ -511,6 +511,9 @@ class TimesheetTest extends TestCase
         $this->assertSame('2026-01-02 05:30', $winter->starts_at->format('Y-m-d H:i'));
         $this->assertSame('2026-01-02 12:00', $winter->ends_at->format('Y-m-d H:i'));
         $this->assertSame(0, $winter->credited_minutes);
+        // Zählt als Fahrt zur Arbeit, steht aber nicht in der Auswahl für neue Dienste.
+        $this->assertTrue((bool) $winter->shiftType->commute);
+        $this->assertNotNull($winter->shiftType->archived_at);
 
         $night = $user->shifts()->whereDate('starts_at', '2026-01-04')->firstOrFail();
         $this->assertStringContainsString('Nachbesprechung 23:30 bis 00:20', $night->note);
