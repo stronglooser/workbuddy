@@ -49,12 +49,15 @@ final class PdfText
             // Die Angaben zum Datenstrom stehen direkt davor.
             $head = substr($content, max(0, $offset - 400), min(400, $offset));
             $head = substr($head, (int) strrpos($head, ' obj'));
-            $data = rtrim(substr($content, $start, $end - $start), "\r\n");
+            $data = substr($content, $start, $end - $start);
 
             if (str_contains($head, 'FlateDecode')) {
-                $data = @gzuncompress($data);
+                // Schrittweise entpacken: Das verträgt den Zeilenumbruch hinter den Daten, ohne
+                // dass ein Byte der Daten selbst abgeschnitten wird, das zufällig wie einer aussieht.
+                $inflater = inflate_init(ZLIB_ENCODING_DEFLATE);
+                $data = @inflate_add($inflater, $data);
 
-                if ($data === false) {
+                if ($data === false || $data === '') {
                     continue;
                 }
             } elseif (str_contains($head, '/Filter')) {

@@ -34,6 +34,9 @@
                         if (! $statement->coversMonth()) {
                             $parts[] = 'bis '.$statement->to->isoFormat('D.M.');
                         }
+                        if (! $statement->isComplete()) {
+                            $parts[] = 'nicht vollständig gelesen';
+                        }
                         if ($row['open'] > 0) {
                             $parts[] = $row['open'].' zum Übernehmen';
                         }

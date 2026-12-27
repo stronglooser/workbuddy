@@ -30,7 +30,7 @@ final class TimesheetPdf
      * @param  array<string, ?float>  $previous
      * @param  array<string, ?float>  $current
      */
-    public static function make(string $from, string $to, array $rows, array $sums = [], array $previous = [], array $current = [], ?string $provisionalFrom = null): string
+    public static function make(string $from, string $to, array $rows, array $sums = [], array $previous = [], array $current = [], ?string $provisionalFrom = null, int $splitFirstPageAfter = 0): string
     {
         [$year, $month] = array_map('intval', explode('-', $from));
         $date = fn (string $ymd) => implode('.', array_reverse(explode('-', $ymd)));
@@ -46,9 +46,25 @@ final class TimesheetPdf
             .self::text(569.76, 537.8, 8, 'Personalnummer').self::text(569.76, 523.4, 10, '00001234')
             .self::text(42.52, 480.7, 10, 'Frau').self::text(42.52, 466.5, 10, 'Erika Musterfrau')
             .($provisionalFrom ? self::text(42.52, 323.4, 10, 'Die Ergebnisse sind vorläufig ab:').self::text(195.59, 323.4, 10, $date($provisionalFrom)) : '')
-            .self::table(array_slice($rows, 0, $half), $year, $month, 440.0);
+            .self::table(array_slice($rows, 0, $splitFirstPageAfter ?: $half), $year, $month, 440.0);
 
-        return "%PDF-1.6\n".self::stream(3, $second).self::stream(4, $first)."%%EOF\n";
+        // Wie bei vollen Seiten im Original: Der Rest der ersten Seite liegt als eigener Teil ohne Tabellenkopf in der Datei.
+        $rest = '';
+
+        if ($splitFirstPageAfter > 0) {
+            $y = 440.0 - 18.7 - 11.34 * $splitFirstPageAfter;
+
+            foreach (array_slice($rows, $splitFirstPageAfter, $half - $splitFirstPageAfter) as $row) {
+                if (isset($row['day'])) {
+                    $rest .= self::text(self::X['day'], $y, 8, sprintf('%02d', $row['day'])).self::text(56.69, $y, 8, 'MO');
+                }
+
+                $rest .= self::cells($row, $y);
+                $y -= 11.34;
+            }
+        }
+
+        return "%PDF-1.6\n".self::stream(3, $second).($rest === '' ? '' : self::stream(5, $rest)).self::stream(4, $first)."%%EOF\n";
     }
 
     /**

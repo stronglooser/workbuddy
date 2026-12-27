@@ -37,6 +37,11 @@ final class Adoption
             return $this->proposals;
         }
 
+        // Aus einem lückenhaft gelesenen Nachweis wird nichts übernommen: Was fehlt, sähe sonst wie frei aus.
+        if (! $this->statement->isComplete()) {
+            return $this->proposals = [];
+        }
+
         // Vorläufige und noch nicht gebuchte Tage bleiben außen vor.
         $days = array_filter(
             $this->statement->days,
@@ -97,20 +102,24 @@ final class Adoption
 
         foreach ($days as $key => $day) {
             $kind = Check::kindOf($day);
-            $typeKey = config('workbuddy.timesheet.plan_types')[$day->plan] ?? null;
+            $deployment = Check::deploymentOf($day);
+            $typeKey = $deployment['type'] ?? config('workbuddy.timesheet.plan_types')[$day->plan] ?? null;
             /** @var ShiftType|null $type */
             $type = $typeKey ? $types->firstWhere('key', $typeKey) : null;
 
-            if (! in_array($kind, Check::WORKING, true) || ! $type || $day->value('credit') === null) {
+            // Ein Einsatz außerhalb des Dienstplans hat keine Buchung aufs Jahreskonto, ein Dienst schon.
+            if (! in_array($kind, Check::WORKING, true) || ! $type || ($deployment === null && $day->value('credit') === null)) {
                 continue;
             }
 
-            if ($kind === 'work' && $day->from && $day->to) {
-                [$start] = WallClock::span($day->date, $day->from, 0);
-                [$end] = WallClock::span($day->date, $day->to, 0);
+            [$from, $to] = $deployment ? [$deployment['from'], $deployment['to']] : [$day->from, $day->to];
+
+            if ($kind !== 'standby' && $from && $to) {
+                [$start] = WallClock::span($day->date, $from, 0);
+                [$end] = WallClock::span($day->date, $to, 0);
                 // Der Nachweis nennt nur Uhrzeiten: Das Ende liegt an dem Tag, der zur Dauer der Dienstart passt.
                 $next = $end->addDay();
-                $planned = $type->duration_minutes;
+                $planned = $deployment ? WallClock::minutesBetween($start, $end) : $type->duration_minutes;
                 $sameDay = $end->gt($start) && abs(WallClock::minutesBetween($start, $end) - $planned) <= abs(WallClock::minutesBetween($start, $next) - $planned);
                 $end = $sameDay ? $end : $next;
             } else {
@@ -126,7 +135,7 @@ final class Adoption
                 'status' => Shift::STATUS_WORKED,
             ];
 
-            $time = $kind === 'work' ? "{$start->format('H:i')} bis {$end->format('H:i')} Uhr, " : '';
+            $time = $kind !== 'standby' ? "{$start->format('H:i')} bis {$end->format('H:i')} Uhr, " : '';
             $detail = $time.'angerechnet '.ShiftType::formatDuration($values['credited_minutes']);
             $missions = $this->missions($day);
 
@@ -275,15 +284,22 @@ final class Adoption
         $shift->save();
     }
 
-    /** Die Einsätze des Tages als Notiz. */
+    /** Einsätze und weitere Tätigkeiten des Tages als Notiz. */
     private function missions(StatementDay $day): ?string
     {
-        if ($day->missions === []) {
-            return null;
+        $parts = [];
+
+        if ($day->missions !== []) {
+            $times = array_map(fn (array $mission) => "{$mission[0]} bis {$mission[1]}", $day->missions);
+            $parts[] = (count($times) === 1 ? 'Einsatz ' : 'Einsätze ').implode(', ', $times);
         }
 
-        $times = array_map(fn (array $mission) => "{$mission[0]} bis {$mission[1]}", $day->missions);
+        foreach (config('workbuddy.timesheet.activities') as $word => $name) {
+            foreach ($day->detailsNamed([$word]) as $detail) {
+                $parts[] = "{$name} {$detail[1]} bis {$detail[2]}";
+            }
+        }
 
-        return (count($times) === 1 ? 'Einsatz ' : 'Einsätze ').implode(', ', $times);
+        return $parts === [] ? null : implode(', ', $parts);
     }
 }

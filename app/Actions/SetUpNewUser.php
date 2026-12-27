@@ -32,6 +32,8 @@ final class SetUpNewUser
                 'duration_minutes' => $type['duration_minutes'],
                 'credited_minutes' => $type['credited_minutes'],
                 'sort' => $sort,
+                // Nur für Übernahmen aus alten Nachweisen: nicht in der Auswahl für neue Dienste.
+                'archived_at' => ($type['archived'] ?? false) ? now() : null,
             ])->id;
         }
 

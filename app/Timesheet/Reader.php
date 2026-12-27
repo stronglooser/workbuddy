@@ -49,6 +49,9 @@ final class Reader
         'holiday_time' => 'Freizeit Feiertag',
     ];
 
+    /** Hochzählen, wenn der Leser mehr oder anderes liest: Gespeicherte Nachweise werden dann aus der PDF neu eingelesen. */
+    public const VERSION = 3;
+
     private const DATE = '/^(\d{2})\.(\d{2})\.(\d{4})$/';
 
     public static function accepts(string $content): bool
@@ -63,9 +66,17 @@ final class Reader
         $tables = [];
         $previous = $current = [];
 
-        foreach (PdfText::pages($content) as $texts) {
-            $lines = $this->lines($texts);
+        $pages = array_map($this->lines(...), PdfText::pages($content));
 
+        // Die Spalten stehen auf jeder Seite an derselben Stelle. Der Inhalt einer Seite kann in der
+        // PDF in mehreren Teilen liegen; ein Teil ohne Tabellenkopf nutzt die Spalten der anderen.
+        $columns = [];
+
+        foreach ($pages as $lines) {
+            $columns = $columns ?: $this->columns($lines);
+        }
+
+        foreach ($pages as $lines) {
             foreach ($lines as $line) {
                 $words = array_column($line, 'text');
                 $dates = array_values(array_filter($words, fn (string $w) => preg_match(self::DATE, $w) === 1));
@@ -85,7 +96,7 @@ final class Reader
                 }
             }
 
-            if ($rows = $this->table($lines)) {
+            if ($columns !== [] && ($rows = $this->table($lines, $columns))) {
                 $tables[] = $rows;
             }
 
@@ -106,23 +117,45 @@ final class Reader
         $open = null;
 
         foreach (array_merge(...$tables) as $row) {
-            if ($row['day'] !== null) {
-                if (! checkdate($from->month, $row['day'], $from->year)) {
+            $key = $row['day'] !== null && checkdate($from->month, $row['day'], $from->year)
+                ? $from->setDay($row['day'])->format('Y-m-d')
+                : null;
+
+            if ($row['day'] !== null && $key === null) {
+                continue;
+            }
+
+            if ($key !== null && ! isset($days[$key])) {
+                $open = $key;
+                $days[$open] = ['text' => $row['text'], 'from' => $row['from'], 'to' => $row['to'], 'values' => $row['values'], 'plan' => $row['plan'], 'also' => [], 'missions' => [], 'details' => []];
+            } elseif ($key === null && $row['text'] === 'Summe') {
+                $sums = $row['values'];
+                $open = null;
+            } elseif (($key ?? $open) !== null && $row['text'] !== '') {
+                // Unterzeile, oder derselbe Tag steht ein zweites Mal da (Feiertag plus weitere Buchung).
+                $open = $key ?? $open;
+                $timed = $row['from'] && $row['to'] && ! ($row['from'] === '00:00' && $row['to'] === '00:00');
+
+                if (mb_strtoupper($row['text']) === 'EINSATZ') {
+                    if ($timed) {
+                        $days[$open]['missions'][] = [$row['from'], $row['to']];
+                    }
+
                     continue;
                 }
 
-                $open = $from->setDay($row['day'])->format('Y-m-d');
-                $days[$open] = ['text' => $row['text'], 'from' => $row['from'], 'to' => $row['to'], 'values' => $row['values'], 'plan' => $row['plan'], 'also' => [], 'missions' => []];
-            } elseif ($row['text'] === 'Summe') {
-                $sums = $row['values'];
-                $open = null;
-            } elseif ($open !== null && $row['text'] !== '') {
-                if (mb_strtoupper($row['text']) === 'EINSATZ') {
-                    if ($row['from'] && $row['to']) {
-                        $days[$open]['missions'][] = [$row['from'], $row['to']];
+                $days[$open]['also'][] = $row['text'];
+                $days[$open]['values'] += $row['values'];
+
+                if ($timed) {
+                    $last = array_key_last($days[$open]['details']);
+
+                    // Über Mitternacht steht dieselbe Tätigkeit in zwei Zeilen.
+                    if ($last !== null && $days[$open]['details'][$last][0] === $row['text'] && $days[$open]['details'][$last][2] === '00:00' && $row['from'] === '00:00') {
+                        $days[$open]['details'][$last][2] = $row['to'];
+                    } else {
+                        $days[$open]['details'][] = [$row['text'], $row['from'], $row['to']];
                     }
-                } else {
-                    $days[$open]['also'][] = $row['text'];
                 }
             }
         }
@@ -151,7 +184,7 @@ final class Reader
         $clean = [];
 
         foreach ($texts as $text) {
-            $word = trim(mb_convert_encoding($text['text'], 'UTF-8', 'Windows-1252'));
+            $word = trim(preg_replace('/\s+/u', ' ', mb_convert_encoding($text['text'], 'UTF-8', 'Windows-1252')));
 
             if ($word !== '') {
                 $clean[] = ['x' => $text['x'], 'y' => $text['y'], 'text' => $word];
@@ -181,23 +214,32 @@ final class Reader
     }
 
     /**
-     * Die Zeilen der Tagestabelle einer Seite, nach Spalten zerlegt.
+     * Höhe der Kopfzeile der Tagestabelle auf der Seite, null: Dieser Teil hat keinen Tabellenkopf.
      *
      * @param  list<list<array{x: float, y: float, text: string}>>  $lines
-     * @return list<array{day: ?int, text: string, from: ?string, to: ?string, values: array<string, float>, plan: ?string}>
      */
-    private function table(array $lines): array
+    private function headerY(array $lines): ?float
     {
-        $headerY = null;
-
         foreach ($lines as $line) {
             $words = array_column($line, 'text');
 
             if (in_array('Tag', $words, true) && in_array('TAZP', $words, true)) {
-                $headerY = $line[0]['y'];
-                break;
+                return $line[0]['y'];
             }
         }
+
+        return null;
+    }
+
+    /**
+     * Die Spalten der Tagestabelle: linker Rand => Schlüssel.
+     *
+     * @param  list<list<array{x: float, y: float, text: string}>>  $lines
+     * @return array<int, string>
+     */
+    private function columns(array $lines): array
+    {
+        $headerY = $this->headerY($lines);
 
         if ($headerY === null) {
             return [];
@@ -217,10 +259,27 @@ final class Reader
         }
 
         ksort($columns);
+
+        return $columns;
+    }
+
+    /**
+     * Die Zeilen der Tagestabelle eines Seitenteils, nach Spalten zerlegt.
+     *
+     * @param  list<list<array{x: float, y: float, text: string}>>  $lines
+     * @param  array<int, string>  $columns
+     * @return list<array{day: ?int, text: string, from: ?string, to: ?string, values: array<string, float>, plan: ?string}>
+     */
+    private function table(array $lines, array $columns): array
+    {
+        $headerY = $this->headerY($lines);
+        // Ohne eigenen Tabellenkopf zählt nur, was sicher eine Tabellenzeile ist.
+        $strict = $headerY === null;
+        $afterDay = false;
         $rows = [];
 
         foreach ($lines as $line) {
-            if ($line[0]['y'] >= $headerY - 6.0) {
+            if ($headerY !== null && $line[0]['y'] >= $headerY - 6.0) {
                 continue;
             }
 
@@ -254,9 +313,17 @@ final class Reader
                 };
             }
 
-            if ($row['day'] !== null || $row['text'] !== '') {
+            $isDay = $row['day'] !== null && ($row['plan'] !== null || $row['text'] !== '');
+            $known = $isDay || in_array(mb_strtoupper($row['text']), ['EINSATZ', 'SUMME'], true);
+
+            // Unterzeilen tragen wie Tageszeilen das Kürzel des Tages; so sind sie auch am Seitenanfang sicher erkennbar.
+            $subRow = $row['day'] === null && $row['text'] !== '' && $row['values'] === [] && ($afterDay || $row['plan'] !== null);
+
+            if ($strict ? ($known || $subRow) : ($row['day'] !== null || $row['text'] !== '')) {
                 $rows[] = $row;
             }
+
+            $afterDay = $isDay || ($afterDay && $row['text'] !== '' && mb_strtoupper($row['text']) !== 'SUMME');
         }
 
         return $rows;
@@ -284,7 +351,8 @@ final class Reader
                 continue;
             }
 
-            if (str_starts_with($line[0]['text'], 'Abwesenheitsansprüche')) {
+            // Darunter folgen andere Tabellen der Monatsübersicht.
+            if (array_intersect(array_column($line, 'text'), ['Abwesenheitsansprüche', 'Zeitumbuchungsvorgaben']) !== []) {
                 break;
             }
 

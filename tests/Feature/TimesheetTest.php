@@ -395,4 +395,141 @@ class TimesheetTest extends TestCase
         // Sonst kommen Uploads vom iPhone ohne Dateien an.
         $this->assertStringContainsString("event.request.method !== 'GET'", file_get_contents(public_path('sw.js')));
     }
+
+    public function test_a_page_stored_in_several_parts_is_read_completely(): void
+    {
+        $rows = [];
+
+        foreach (range(1, 14) as $day) {
+            $rows[] = ['day' => $day, 'text' => 'Ruhetag', 'plan' => 'RUHE'];
+        }
+
+        $rows[4] = ['day' => 5, 'text' => 'anwesend', 'from' => '07:00', 'to' => '07:00', 'actual' => 16.0, 'credit' => 16.0, 'plan' => 'W24'];
+        array_splice($rows, 5, 0, [['text' => 'EINSATZ', 'from' => '10:00', 'to' => '10:30']]);
+
+        // Die erste Seite ist nach drei Zeilen geteilt; der Rest liegt ohne Tabellenkopf in der Datei.
+        $statement = $this->statement(TimesheetPdf::make('2026-06-01', '2026-06-14', $rows, ['credit' => 16.0], [], [], null, 3));
+
+        $this->assertTrue($statement->isComplete());
+        $this->assertCount(14, $statement->days);
+        $this->assertSame(16.0, $statement->days['2026-06-05']->value('credit'));
+        $this->assertSame([['10:00', '10:30']], $statement->days['2026-06-05']->missions);
+    }
+
+    public function test_an_incompletely_read_statement_warns_and_is_not_adopted(): void
+    {
+        $user = $this->user();
+        // Der Zeitraum reicht bis zum 20., die Tabelle endet am 14.
+        $pdf = TimesheetPdf::make('2026-03-01', '2026-03-20', [
+            ['day' => 13, 'text' => 'anwesend', 'from' => '07:00', 'to' => '07:00', 'actual' => 16.0, 'credit' => 16.0, 'plan' => 'W24'],
+            ['day' => 14, 'text' => 'Ruhetag', 'plan' => 'RUHE'],
+        ], ['credit' => 16.0]);
+        $statement = $this->statement($pdf);
+
+        $this->assertCount(18, $statement->missingDays());
+        $finding = collect(Check::run($user, $statement)->findings)->firstWhere('title', 'Unvollständig gelesen');
+        $this->assertSame(Finding::DEVIATION, $finding->level);
+        $this->assertStringContainsString('18 Tage fehlen, vom 1.3. bis 20.3.', $finding->text);
+        $this->assertSame([], Adoption::for($user, $statement)->proposals());
+    }
+
+    public function test_stored_statements_are_read_again_after_the_reader_improved(): void
+    {
+        Storage::fake('local');
+        $user = $this->user();
+        $this->upload($user, $this->march());
+        $timesheet = $user->timesheets()->firstOrFail();
+        $this->assertSame(Reader::VERSION, $timesheet->data['reader']);
+
+        // So sieht ein Nachweis aus, den ein älterer Leser nur zum Teil gelesen hat.
+        $old = $timesheet->data;
+        $old['days'] = array_slice($old['days'], 0, 5);
+        unset($old['reader']);
+        $timesheet->update(['data' => $old]);
+
+        $this->get("/nachweise/{$timesheet->id}")->assertOk()->assertDontSee('Nicht vollständig gelesen');
+        $this->assertCount(14, $timesheet->fresh()->statement()->days);
+    }
+
+    /** Ein Wintermonat mit erfundenen Werten: Feiertag mit zweiter Zeile, Rufbereitschaft, Einsatz daraus, Tagesdienst. */
+    private function winter(array $change = []): string
+    {
+        $rows = [
+            ['day' => 1, 'text' => 'Neujahrstag', 'credit' => 16.0, 'plan' => 'RUH1'],
+            ['day' => 1, 'text' => 'Üstd. Grd.Entg. Einm', 'from' => '00:00', 'to' => '00:00'],
+            ['day' => 2, 'text' => 'Rufb. Winterdst. Bez', 'from' => '04:00', 'to' => '18:00', 'plan' => 'RUHE'],
+            ['text' => 'AT Rb. pau MoFr Wd', 'plan' => 'RUHE'],
+            ['text' => 'Üstd. Grd.Entg Wd16', 'from' => '05:00', 'to' => '05:30'],
+            ['text' => 'WD Agent Fläche', 'from' => '05:30', 'to' => '12:00'],
+            ['day' => 3, 'text' => 'Rufb. Winterdst. Bez', 'from' => '04:00', 'to' => '18:00', 'plan' => 'RUHE'],
+            ['day' => 4, 'text' => 'anwesend', 'from' => '07:00', 'to' => '07:00', 'actual' => 16.0, 'credit' => 16.0, 'plan' => 'W24'],
+            ['text' => 'NACHBESPR', 'from' => '23:30', 'to' => '00:00'],
+            ['text' => 'NACHBESPR', 'from' => '00:00', 'to' => '00:20'],
+            ['day' => 5, 'text' => 'anwesend', 'from' => '06:56', 'to' => '15:45', 'actual' => 8.07, 'flex' => 0.07, 'credit' => 8.0, 'plan' => 'WTAG'],
+            ['day' => 6, 'text' => 'Ruhetag', 'plan' => 'RUHE'],
+        ];
+
+        foreach ($change as $index => $values) {
+            $rows[$index] = $values + $rows[$index];
+        }
+
+        return TimesheetPdf::make('2026-01-01', '2026-01-06', $rows, ['actual' => 24.07, 'flex' => 0.07, 'credit' => 40.0], ['Gleitzeit' => 1.0], ['Gleitzeit' => 1.07]);
+    }
+
+    public function test_a_day_with_two_rows_keeps_its_credit_and_sub_rows_keep_their_times(): void
+    {
+        $statement = $this->statement($this->winter());
+
+        $this->assertTrue($statement->isComplete());
+        $this->assertSame(16.0, $statement->days['2026-01-01']->value('credit'));
+        $this->assertSame('Neujahrstag', $statement->days['2026-01-01']->text);
+        $this->assertSame([['Üstd. Grd.Entg Wd16', '05:00', '05:30'], ['WD Agent Fläche', '05:30', '12:00']], $statement->days['2026-01-02']->details);
+        // Über Mitternacht steht die Tätigkeit in zwei Zeilen und wird eine.
+        $this->assertSame([['NACHBESPR', '23:30', '00:20']], $statement->days['2026-01-04']->details);
+        $this->assertSame(40.0, $statement->total('credit'));
+    }
+
+    public function test_on_call_days_are_free_and_a_deployment_becomes_its_own_shift(): void
+    {
+        $user = $this->user();
+        $statement = $this->statement($this->winter());
+
+        $this->assertSame('deployment', Check::kindOf($statement->days['2026-01-02']));
+        $this->assertSame('oncall', Check::kindOf($statement->days['2026-01-03']));
+
+        $check = Check::run($user, $statement);
+        $this->assertSame(Finding::OK, $this->titles($check->findings)['Summen']);
+        $this->assertSame('ok', $check->days['2026-01-03']->status());
+
+        $adoption = Adoption::for($user, $statement);
+        $proposals = collect($adoption->proposals())->keyBy(fn ($proposal) => $proposal->key);
+        $this->assertArrayNotHasKey('dienst-2026-01-03', $proposals->all());
+        $adoption->apply($proposals->keys()->all());
+
+        $winter = $user->shifts()->whereDate('starts_at', '2026-01-02')->firstOrFail();
+        $this->assertSame('winterdienst', $winter->shiftType->key);
+        $this->assertSame('2026-01-02 05:30', $winter->starts_at->format('Y-m-d H:i'));
+        $this->assertSame('2026-01-02 12:00', $winter->ends_at->format('Y-m-d H:i'));
+        $this->assertSame(0, $winter->credited_minutes);
+        // Zählt als Fahrt zur Arbeit, steht aber nicht in der Auswahl für neue Dienste.
+        $this->assertTrue((bool) $winter->shiftType->commute);
+        $this->assertNotNull($winter->shiftType->archived_at);
+
+        $night = $user->shifts()->whereDate('starts_at', '2026-01-04')->firstOrFail();
+        $this->assertStringContainsString('Nachbesprechung 23:30 bis 00:20', $night->note);
+
+        $after = Check::run($user->fresh(), $statement);
+        $this->assertSame(0, $after->deviationCount());
+        $this->assertSame($after->statementMinutes(), $after->appMinutes());
+    }
+
+    public function test_day_duty_hours_follow_the_stamped_times(): void
+    {
+        $user = $this->user();
+        $check = Check::run($user, $this->statement($this->winter([10 => ['actual' => 8.5, 'flex' => 0.5]])));
+
+        $texts = implode(' ', array_map(fn (Finding $finding) => $finding->text, $check->days['2026-01-05']->issues));
+        $this->assertStringContainsString('Ist-Stunden im Nachweis 8,50', $texts);
+        $this->assertStringContainsString('Gleitzeit im Nachweis 0,50', $texts);
+    }
 }
