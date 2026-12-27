@@ -374,7 +374,8 @@
         background-size: 8px 8px;
     }
 
-    .day-extra::after {
+    /* Einsatz in diesem Dienst: Punkt oben rechts am Tag. */
+    .day-mission::after {
         content: '';
         @apply absolute -top-0.5 -right-0.5 size-3 rounded-full border-2 border-card bg-accent;
     }

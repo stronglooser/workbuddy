@@ -45,12 +45,13 @@
                         .($day->absence ? ', '.$day->absence->label() : '')
                         .($day->isPossible() ? ', möglicher Dienst' : '')
                         .($cancelledOnly ? ', Dienst entfällt' : '')
+                        .(isset($missions[$key]) ? ', '.($missions[$key] === 1 ? '1 Einsatz' : "{$missions[$key]} Einsätze") : '')
                         .(isset($holidays[$key]) ? ', '.$holidays[$key]->name : '')
                         .(isset($wishes[$key]) ? ', '.$wishes[$key]->label().' '.mb_strtolower($wishes[$key]->statusLabel()) : '');
                 @endphp
                 <button type="button" wire:click="selectDay('{{ $key }}')" wire:key="day-{{ $key }}"
                         aria-label="{{ $label }}" @if ($selected === $key) aria-pressed="true" @endif
-                        class="day cursor-pointer {{ $classes }} {{ $day->date->equalTo($today) ? 'day-today' : '' }} {{ $selected === $key ? 'day-selected' : '' }} {{ $day->hasManualShift() ? 'day-extra' : '' }} {{ isset($holidays[$key]) ? 'day-holiday' : '' }} {{ isset($wishes[$key]) ? 'day-wish' : '' }}">
+                        class="day cursor-pointer {{ $classes }} {{ $day->date->equalTo($today) ? 'day-today' : '' }} {{ $selected === $key ? 'day-selected' : '' }} {{ isset($missions[$key]) ? 'day-mission' : '' }} {{ isset($holidays[$key]) ? 'day-holiday' : '' }} {{ isset($wishes[$key]) ? 'day-wish' : '' }}">
                     {{ $day->date->day }}
                 </button>
             @endforeach
@@ -66,6 +67,9 @@
             <span class="inline-flex items-center gap-1.5"><span class="size-3.5 rounded-full border-2 border-dashed border-fg"></span>Lehrgang</span>
             @if ($sideCount > 0)
                 <span class="inline-flex items-center gap-1.5"><span class="size-3.5 rounded-full border-2 border-dotted border-muted"></span>Nebendienst</span>
+            @endif
+            @if ($missions->isNotEmpty())
+                <span class="inline-flex items-center gap-1.5"><span class="size-3 rounded-full border-2 border-card bg-accent ring-1 ring-line"></span>Einsatz</span>
             @endif
             <span class="inline-flex items-center gap-1.5"><span class="h-[3px] w-3.5 rounded-full bg-danger"></span>Feiertag</span>
             @if ($wishes->isNotEmpty())
@@ -103,6 +107,14 @@
                     <span class="chip bg-soft">{{ $wish->label() }}</span>
                     <span class="text-muted">{{ mb_strtolower($wish->statusLabel()) }}</span>
                     <a class="ml-auto font-semibold underline" href="{{ route('wishes.index', ['monat' => $wish->date->format('Y-m')]) }}#tag-{{ $selected }}">Ändern</a>
+                </p>
+            @endif
+
+            @if ($count = $missions[$selected] ?? null)
+                <p class="flex flex-wrap items-center gap-2 text-[15px]">
+                    <span class="chip bg-soft">{{ $count === 1 ? '1 Einsatz' : "{$count} Einsätze" }}</span>
+                    <span class="text-muted">in diesem Dienst</span>
+                    <a class="ml-auto font-semibold underline" href="{{ route('review.index', ['jahr' => $selectedDay->date->year]) }}#monat-{{ $selectedDay->date->month }}">Im Rückblick</a>
                 </p>
             @endif
 

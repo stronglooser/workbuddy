@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Models\DutyOption;
+use App\Models\Mission;
 use App\Models\Shift;
 use App\Models\User;
 use App\Regulations\Rulebook;
@@ -440,6 +441,13 @@ class ShiftCalendar extends Component
                 ->whereDate('date', '<=', $last->format('Y-m-d'))
                 ->get()
                 ->keyBy(fn ($wish) => $wish->date->format('Y-m-d')),
+            // Einsätze je Diensttag; Nachbesprechungen zählen wie im Rückblick nicht mit.
+            'missions' => $this->user()->missions()
+                ->where('kind', Mission::KIND_MISSION)
+                ->whereDate('date', '>=', $first->format('Y-m-d'))
+                ->whereDate('date', '<=', $last->format('Y-m-d'))
+                ->get()
+                ->countBy(fn (Mission $mission) => $mission->date->format('Y-m-d')),
             'holidayMinutes' => $rules->minutes('holiday_credit_hours'),
             'first' => $first,
             'today' => $now->startOfDay(),
