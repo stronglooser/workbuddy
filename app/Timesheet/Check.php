@@ -233,6 +233,12 @@ final class Check
             return;
         }
 
+        // Rufbereitschaft steht in der App höchstens als Nebendienst; der ist kein Widerspruch zum Nachweis.
+        if ($check->kind === 'oncall') {
+            $shifts = $app->dutyShifts();
+            $names = implode(', ', array_map(fn (PlannedShift $shift) => $shift->type->name, $shifts));
+        }
+
         if ($shifts !== []) {
             $check->add(Finding::DEVIATION, "In der App steht ein Dienst ({$names}), im Nachweis steht „{$check->day->text}“.");
         }

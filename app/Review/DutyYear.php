@@ -27,7 +27,8 @@ final class DutyYear
         $open = 0;
 
         foreach (Schedule::for($user)->days(CarbonImmutable::create($year, 1, 1), CarbonImmutable::create($year, 12, 31)) as $day) {
-            foreach ($day->activeShifts() as $shift) {
+            // Nebendienste wie Winterdienst haben keine Einteilung.
+            foreach ($day->dutyShifts() as $shift) {
                 if ($shift->record?->hasDetails()) {
                     $shifts[] = $shift->record;
                 } elseif ($day->date->lessThanOrEqualTo($today)) {

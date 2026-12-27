@@ -30,15 +30,18 @@
                 @php
                     $cancelledOnly = $day->shifts !== [] && ! $day->hasActiveShift() && ! $day->absence && ! $day->isPossible();
                     $classes = match (true) {
-                        $day->hasActiveShift() => 'day-shift',
+                        $day->hasDutyShift() => 'day-shift',
                         $day->absence?->type === 'fortbildung' => 'day-course',
                         $day->absence !== null => 'day-absence',
+                        $day->hasOnlyQuietSideShift() => 'day-side day-side-quiet',
+                        $day->hasOnlySideShift() => 'day-side',
                         $day->isPossible() => 'day-possible',
                         $cancelledOnly => 'day-cancelled',
                         default => '',
                     };
                     $label = $day->date->isoFormat('dddd, D. MMMM')
-                        .($day->hasActiveShift() ? ', Dienst' : '')
+                        .($day->hasDutyShift() ? ', Dienst' : '')
+                        .($day->hasOnlySideShift() ? ', '.$day->activeShifts()[0]->type->name : '')
                         .($day->absence ? ', '.$day->absence->label() : '')
                         .($day->isPossible() ? ', möglicher Dienst' : '')
                         .($cancelledOnly ? ', Dienst entfällt' : '')
@@ -61,6 +64,9 @@
             <span class="inline-flex items-center gap-1.5"><span class="size-3.5 rounded-full" style="background: var(--wb-today-bg); border: 2px solid var(--wb-today-line)"></span>Heute</span>
             <span class="inline-flex items-center gap-1.5"><span class="size-3.5 rounded-full bg-soft"></span>Abwesend</span>
             <span class="inline-flex items-center gap-1.5"><span class="size-3.5 rounded-full border-2 border-dashed border-fg"></span>Lehrgang</span>
+            @if ($sideCount > 0)
+                <span class="inline-flex items-center gap-1.5"><span class="size-3.5 rounded-full border-2 border-dotted border-muted"></span>Nebendienst</span>
+            @endif
             <span class="inline-flex items-center gap-1.5"><span class="h-[3px] w-3.5 rounded-full bg-danger"></span>Feiertag</span>
             @if ($wishes->isNotEmpty())
                 <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-warn"></span>Freiwunsch</span>

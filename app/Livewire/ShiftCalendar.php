@@ -410,10 +410,13 @@ class ShiftCalendar extends Component
         $days = $schedule->days($first->startOfWeek(), $last->endOfWeek()->startOfDay());
         $monthShifts = [];
         $possibleCount = 0;
+        $sideCount = 0;
 
         foreach ($days as $day) {
             if ($day->date->isSameMonth($first)) {
-                array_push($monthShifts, ...$day->activeShifts());
+                // Nebendienste wie Winterdienst zählen nicht als Dienst.
+                array_push($monthShifts, ...$day->dutyShifts());
+                $sideCount += $day->hasOnlySideShift() ? 1 : 0;
                 $possibleCount += $day->isPossible() ? 1 : 0;
             }
         }
@@ -443,6 +446,7 @@ class ShiftCalendar extends Component
             'days' => $days,
             'monthCount' => count($monthShifts),
             'possibleCount' => $possibleCount,
+            'sideCount' => $sideCount,
             'monthMinutes' => array_sum(array_map(fn (PlannedShift $s) => $s->credited(), $monthShifts)),
             'selectedDay' => $this->selected ? $schedule->day(CarbonImmutable::parse($this->selected)) : null,
             'upcoming' => $schedule->upcoming($now, 5),

@@ -80,15 +80,17 @@
                 @php
                     $isToday = $day->date->equalTo($today);
                     $classes = match (true) {
-                        $day->hasActiveShift() => 'day-shift',
+                        $day->hasDutyShift() => 'day-shift',
                         $day->absence?->type === 'fortbildung' => 'day-course',
                         $day->absence !== null => 'day-absence',
+                        $day->hasOnlyQuietSideShift() => 'day-side day-side-quiet',
+                        $day->hasOnlySideShift() => 'day-side',
                         $day->isPossible() => 'day-possible',
                         default => 'border border-line',
                     };
                 @endphp
                 <a href="{{ route('shifts.index', ['tag' => $key]) }}" class="flex flex-col items-center gap-1.5"
-                   aria-label="{{ $day->date->isoFormat('dddd, D. MMMM') }}{{ $day->hasActiveShift() ? ', Dienst' : '' }}{{ $day->isPossible() ? ', möglicher Dienst' : '' }}{{ $day->absence ? ', '.$day->absence->label() : '' }}">
+                   aria-label="{{ $day->date->isoFormat('dddd, D. MMMM') }}{{ $day->hasDutyShift() ? ', Dienst' : '' }}{{ $day->hasOnlySideShift() ? ', '.$day->activeShifts()[0]->type->name : '' }}{{ $day->isPossible() ? ', möglicher Dienst' : '' }}{{ $day->absence ? ', '.$day->absence->label() : '' }}">
                     <span class="text-[13px] {{ $isToday ? 'font-bold' : 'text-muted' }}">{{ $day->date->isoFormat('dd') }}</span>
                     <span class="day {{ $classes }} {{ $isToday ? 'day-today' : '' }}">{{ $day->date->day }}</span>
                 </a>

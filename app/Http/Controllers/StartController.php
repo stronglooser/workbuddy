@@ -19,8 +19,10 @@ class StartController extends Controller
         $today = $now->startOfDay();
         $schedule = Schedule::for($user);
 
-        $monthShifts = $schedule->activeShifts($today->startOfMonth(), $today->endOfMonth()->startOfDay());
-        $yearShifts = $schedule->activeShifts($today->startOfYear(), $today->endOfYear()->startOfDay());
+        // Nebendienste wie Winterdienst zählen nicht als Dienst.
+        $duty = fn (array $shifts) => array_values(array_filter($shifts, fn ($shift) => ! $shift->type->side));
+        $monthShifts = $duty($schedule->activeShifts($today->startOfMonth(), $today->endOfMonth()->startOfDay()));
+        $yearShifts = $duty($schedule->activeShifts($today->startOfYear(), $today->endOfYear()->startOfDay()));
 
         return view('start', [
             'now' => $now,
