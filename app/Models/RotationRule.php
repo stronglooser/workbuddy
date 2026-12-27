@@ -7,9 +7,27 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['name', 'pattern', 'reference_date', 'valid_from', 'valid_until', 'verified_until', 'confirm_required'])]
+#[Fillable(['name', 'purpose', 'pattern', 'reference_date', 'valid_from', 'valid_until', 'verified_until', 'confirm_required'])]
 class RotationRule extends Model
 {
+    /** Mögliche Dienste: die Ringe im Kalender, die einzeln bestätigt werden. */
+    public const PURPOSE_SHIFTS = 'dienste';
+
+    /** Fiktiver Jahresdienstplan: Grundlage für Urlaub und Krankheit, nicht im Kalender. */
+    public const PURPOSE_PLAN = 'plan';
+
+    public const PURPOSES = [
+        self::PURPOSE_SHIFTS => 'Mögliche Dienste im Kalender',
+        self::PURPOSE_PLAN => 'Jahresplan für Urlaub und Krankheit',
+    ];
+
+    protected $attributes = ['purpose' => self::PURPOSE_SHIFTS];
+
+    public function isPlan(): bool
+    {
+        return $this->purpose === self::PURPOSE_PLAN;
+    }
+
     protected function casts(): array
     {
         return [

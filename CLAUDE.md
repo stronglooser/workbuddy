@@ -6,7 +6,7 @@ Persönliche Dienstzeit-App (Laravel 13, Livewire 4, Tailwind 4). Oberfläche un
 - Jede Tabelle hängt an `user_id`. Datensätze immer über die Beziehungen des angemeldeten Benutzers laden (`$user->shifts()->findOrFail($id)`), nie über das Modell direkt.
 - Regelwerte nie fest im Code: Vorbelegung in `config/workbuddy.php`, alles Weitere in der Datenbank.
 - Der Kalender entsteht in `App\Schedule\Schedule` aus Rotationsregel, gespeicherten Diensten und Abwesenheiten. Regeldienste haben keinen Datensatz, bis ein Tag geändert wird.
-- Regelwerte liest man über `App\Regulations\Rulebook`, das Jahreskonto rechnet `App\Account\YearAccount`. Der Jahresplan ist die Rotationsregel plus `plan_exceptions`.
+- Regelwerte liest man über `App\Regulations\Rulebook`, das Jahreskonto rechnet `App\Account\YearAccount`. Rotationsregeln haben eine Aufgabe: `dienste` (mögliche Dienste im Kalender, `Schedule::ruleShiftOn`) oder `plan` (fiktiver Jahresplan plus `plan_exceptions`, `Schedule::planShiftOn`, Grundlage für Urlaub und Krankheit). Ohne eigene Plan-Regel ist die Dienste-Regel zugleich der Jahresplan.
 - Zeiten sind Ortszeit ohne Umrechnung (`App\Schedule\WallClock`). Datumsspalten mit `whereDate` abfragen, damit SQLite und MariaDB gleich rechnen.
 - Anwesenheit (`duration`) und angerechnete Arbeitszeit (`credited`) getrennt führen.
 - Farben nur über die Variablen der Uniform-Designs in `resources/css/app.css`.
