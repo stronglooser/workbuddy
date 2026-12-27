@@ -119,6 +119,7 @@ final class Check
         $calendar = $schedule->days($from, $to);
         $holidays = Holidays::forYear($from->year, $this->rules->state(), config('workbuddy.defaults.special_days'));
 
+        $shiftChange = MissionTimes::shiftChange($user);
         $booked = [];
 
         foreach (YearAccount::for($user, $from->year, $to)->entries as $entry) {
@@ -159,6 +160,11 @@ final class Check
             $this->compareEntries($check, $app, $wish);
             $this->checkFullShift($check);
             $this->checkDayDuty($check);
+
+            // Kein Fehler im Nachweis, aber etwas zu tun: Mehrarbeit beantragen.
+            if (! $check->provisional && ($late = MissionTimes::lateEnd($day, $shiftChange))) {
+                $check->add(Finding::NOTE, MissionTimes::lateEndText($late));
+            }
         }
 
         $this->compareAbsences($calendar);

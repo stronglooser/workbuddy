@@ -129,6 +129,10 @@ return [
         'deployments' => ['WD Agent Fläche' => 'winterdienst'],
         // Unterzeilen mit Uhrzeit, die beim Übernehmen als Notiz am Dienst stehen: Wort => Bezeichnung.
         'activities' => ['SACHGEBIET' => 'Sachgebiet', 'NACHBESPR' => 'Nachbesprechung'],
+        // Unterzeilen mit Uhrzeit, die im Rückblick als Nachbesprechung neben den Einsätzen (Zeile EINSATZ) zählen.
+        'debriefs' => ['NACHBESPR'],
+        // Stempelt jemand höchstens so viele Minuten nach dem Dienstwechsel aus, gilt das als verspätetes Dienstende.
+        'late_end_max_minutes' => 360,
         // Kürzel, bei denen ein Tagesdienst geplant war, und die Pause, die von der Anwesenheit abgeht.
         'day_duty_plans' => ['WTAG'],
         'day_duty_break_minutes' => 45,
@@ -145,6 +149,14 @@ return [
             'flex' => 'Gleitzeit',
             'vacation' => 'Urlaubsschicht (Rest)',
         ],
+    ],
+
+    /*
+    | Rückblick: Auswertung der Einsätze.
+    */
+    'review' => [
+        // Ein Einsatz zählt als Nachteinsatz, wenn er in diesem Fenster beginnt.
+        'night' => ['22:00', '06:00'],
     ],
 
     'themes' => ['blau', 'sand', 'rot'],

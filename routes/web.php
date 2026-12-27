@@ -6,6 +6,7 @@ use App\Http\Controllers\CommuteController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LoginController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\RotationRuleController;
 use App\Http\Controllers\RulesController;
 use App\Http\Controllers\SettingsController;
@@ -41,6 +42,8 @@ Route::middleware('auth')->group(function () {
     Route::get('/nachweise/{timesheet}/pdf', [TimesheetController::class, 'file'])->whereNumber('timesheet')->name('timesheets.file');
     Route::post('/nachweise/{timesheet}/uebernehmen', [TimesheetController::class, 'adopt'])->whereNumber('timesheet')->name('timesheets.adopt');
     Route::delete('/nachweise/{timesheet}', [TimesheetController::class, 'destroy'])->whereNumber('timesheet')->name('timesheets.destroy');
+    Route::get('/rueckblick', [ReviewController::class, 'index'])->name('review.index');
+    Route::put('/rueckblick/einsaetze/{mission}', [ReviewController::class, 'update'])->whereNumber('mission')->name('review.missions.update');
     Route::get('/regeln', [RulesController::class, 'show'])->name('rules.show');
 
     Route::get('/abwesenheiten', [AbsenceController::class, 'index'])->name('absences.index');

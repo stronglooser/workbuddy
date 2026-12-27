@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Timesheet\MissionLog;
 use App\Timesheet\Reader;
 use App\Timesheet\Statement;
 use App\Timesheet\UnreadableTimesheet;
@@ -16,6 +17,16 @@ use Illuminate\Support\Facades\Storage;
 #[Fillable(['month', 'data', 'file_path'])]
 class Timesheet extends Model
 {
+    protected static function booted(): void
+    {
+        // Jeder gelesene Stand bringt seine Einsätze in den Rückblick, auch nach erneutem Einlesen.
+        static::saved(function (Timesheet $timesheet) {
+            if ($timesheet->wasChanged('data') || $timesheet->wasRecentlyCreated) {
+                MissionLog::sync($timesheet->user, $timesheet->statement());
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
