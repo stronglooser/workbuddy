@@ -315,6 +315,21 @@ final class Check
     private function checkArithmetic(): void
     {
         $statement = $this->statement;
+        $missing = $statement->missingDays();
+
+        if ($missing !== []) {
+            $first = $missing[0]->isoFormat('D.M.');
+            $last = end($missing)->isoFormat('D.M.');
+            $days = count($missing) === 1 ? "Der {$first} fehlt" : count($missing)." Tage fehlen, vom {$first} bis {$last}";
+            $this->findings[] = new Finding(Finding::DEVIATION, "Der Nachweis wurde nicht vollständig gelesen: {$days}. Solange das so ist, wird nichts daraus übernommen.", 'Unvollständig gelesen');
+        }
+
+        if ($statement->sums === []) {
+            $this->findings[] = new Finding(Finding::DEVIATION, 'Die Summenzeile des Nachweises wurde nicht gefunden, die Tageswerte lassen sich nicht gegenrechnen.', 'Summen');
+
+            return;
+        }
+
         $wrong = [];
 
         foreach ($statement->sums as $key => $sum) {

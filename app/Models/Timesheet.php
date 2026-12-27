@@ -2,10 +2,13 @@
 
 namespace App\Models;
 
+use App\Timesheet\Reader;
 use App\Timesheet\Statement;
+use App\Timesheet\UnreadableTimesheet;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * Ein hochgeladener Zeitnachweis eines Monats.
@@ -24,6 +27,34 @@ class Timesheet extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Liest die abgelegte PDF neu ein, wenn der Leser seit dem Hochladen besser geworden ist.
+     * So kommt eine Korrektur am Leser ohne erneutes Hochladen an.
+     */
+    public function rereadIfOutdated(): void
+    {
+        if (($this->data['reader'] ?? 1) >= Reader::VERSION || ! $this->file_path) {
+            return;
+        }
+
+        $content = Storage::disk('local')->get($this->file_path);
+
+        if ($content === null) {
+            return;
+        }
+
+        try {
+            $statement = (new Reader)->read($content);
+        } catch (UnreadableTimesheet) {
+            return;
+        }
+
+        // Nur übernehmen, wenn es derselbe Monat geblieben ist.
+        if ($statement->month()->equalTo($this->month)) {
+            $this->update(['data' => $statement->toArray() + ['reader' => Reader::VERSION]]);
+        }
     }
 
     public function statement(): Statement

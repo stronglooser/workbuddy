@@ -37,6 +37,11 @@ final class Adoption
             return $this->proposals;
         }
 
+        // Aus einem lückenhaft gelesenen Nachweis wird nichts übernommen: Was fehlt, sähe sonst wie frei aus.
+        if (! $this->statement->isComplete()) {
+            return $this->proposals = [];
+        }
+
         // Vorläufige und noch nicht gebuchte Tage bleiben außen vor.
         $days = array_filter(
             $this->statement->days,

@@ -38,6 +38,29 @@ final class Statement
         return $this->to->isSameDay($this->from->endOfMonth());
     }
 
+    /**
+     * Tage des Zeitraums, die in der Tabelle fehlen. Dann wurde der Nachweis nicht vollständig gelesen.
+     *
+     * @return list<CarbonImmutable>
+     */
+    public function missingDays(): array
+    {
+        $missing = [];
+
+        for ($date = $this->from; $date->lte($this->to); $date = $date->addDay()) {
+            if (! isset($this->days[$date->format('Y-m-d')])) {
+                $missing[] = $date;
+            }
+        }
+
+        return $missing;
+    }
+
+    public function isComplete(): bool
+    {
+        return $this->missingDays() === [];
+    }
+
     public function isProvisionalOn(CarbonImmutable $date): bool
     {
         return $this->provisionalFrom !== null && $date->gte($this->provisionalFrom);

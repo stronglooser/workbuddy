@@ -22,6 +22,7 @@ class TimesheetController extends Controller
     {
         $user = $request->user();
         $timesheets = $user->timesheets()->orderByDesc('month')->get();
+        $timesheets->each->rereadIfOutdated();
 
         $rows = $timesheets->map(function (Timesheet $timesheet) use ($user, $timesheets) {
             $statement = $timesheet->statement();
@@ -79,7 +80,7 @@ class TimesheetController extends Controller
             $path = $timesheet->file_path ?? "timesheets/{$user->id}/{$month->format('Y-m')}-".Str::lower(Str::random(20)).'.pdf';
             Storage::disk('local')->put($path, $content);
 
-            $timesheet->fill(['data' => $statement->toArray(), 'file_path' => $path])->save();
+            $timesheet->fill(['data' => $statement->toArray() + ['reader' => Reader::VERSION], 'file_path' => $path])->save();
             $read[] = $timesheet;
         }
 
@@ -103,6 +104,7 @@ class TimesheetController extends Controller
     {
         $user = $request->user();
         $timesheet = $user->timesheets()->findOrFail($timesheet);
+        $timesheet->rereadIfOutdated();
         $statement = $timesheet->statement();
 
         return view('timesheets.show', [
@@ -131,6 +133,7 @@ class TimesheetController extends Controller
     public function adopt(Request $request, int $timesheet): RedirectResponse
     {
         $timesheet = $request->user()->timesheets()->findOrFail($timesheet);
+        $timesheet->rereadIfOutdated();
         $data = $request->validate(['keys' => ['nullable', 'array'], 'keys.*' => ['string', 'max:40']]);
 
         $result = Adoption::for($request->user(), $timesheet->statement())->apply($data['keys'] ?? []);

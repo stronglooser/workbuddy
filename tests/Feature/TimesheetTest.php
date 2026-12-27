@@ -395,4 +395,59 @@ class TimesheetTest extends TestCase
         // Sonst kommen Uploads vom iPhone ohne Dateien an.
         $this->assertStringContainsString("event.request.method !== 'GET'", file_get_contents(public_path('sw.js')));
     }
+
+    public function test_a_page_stored_in_several_parts_is_read_completely(): void
+    {
+        $rows = [];
+
+        foreach (range(1, 14) as $day) {
+            $rows[] = ['day' => $day, 'text' => 'Ruhetag', 'plan' => 'RUHE'];
+        }
+
+        $rows[4] = ['day' => 5, 'text' => 'anwesend', 'from' => '07:00', 'to' => '07:00', 'actual' => 16.0, 'credit' => 16.0, 'plan' => 'W24'];
+        array_splice($rows, 5, 0, [['text' => 'EINSATZ', 'from' => '10:00', 'to' => '10:30']]);
+
+        // Die erste Seite ist nach drei Zeilen geteilt; der Rest liegt ohne Tabellenkopf in der Datei.
+        $statement = $this->statement(TimesheetPdf::make('2026-06-01', '2026-06-14', $rows, ['credit' => 16.0], [], [], null, 3));
+
+        $this->assertTrue($statement->isComplete());
+        $this->assertCount(14, $statement->days);
+        $this->assertSame(16.0, $statement->days['2026-06-05']->value('credit'));
+        $this->assertSame([['10:00', '10:30']], $statement->days['2026-06-05']->missions);
+    }
+
+    public function test_an_incompletely_read_statement_warns_and_is_not_adopted(): void
+    {
+        $user = $this->user();
+        // Der Zeitraum reicht bis zum 20., die Tabelle endet am 14.
+        $pdf = TimesheetPdf::make('2026-03-01', '2026-03-20', [
+            ['day' => 13, 'text' => 'anwesend', 'from' => '07:00', 'to' => '07:00', 'actual' => 16.0, 'credit' => 16.0, 'plan' => 'W24'],
+            ['day' => 14, 'text' => 'Ruhetag', 'plan' => 'RUHE'],
+        ], ['credit' => 16.0]);
+        $statement = $this->statement($pdf);
+
+        $this->assertCount(18, $statement->missingDays());
+        $finding = collect(Check::run($user, $statement)->findings)->firstWhere('title', 'Unvollständig gelesen');
+        $this->assertSame(Finding::DEVIATION, $finding->level);
+        $this->assertStringContainsString('18 Tage fehlen, vom 1.3. bis 20.3.', $finding->text);
+        $this->assertSame([], Adoption::for($user, $statement)->proposals());
+    }
+
+    public function test_stored_statements_are_read_again_after_the_reader_improved(): void
+    {
+        Storage::fake('local');
+        $user = $this->user();
+        $this->upload($user, $this->march());
+        $timesheet = $user->timesheets()->firstOrFail();
+        $this->assertSame(Reader::VERSION, $timesheet->data['reader']);
+
+        // So sieht ein Nachweis aus, den ein älterer Leser nur zum Teil gelesen hat.
+        $old = $timesheet->data;
+        $old['days'] = array_slice($old['days'], 0, 5);
+        unset($old['reader']);
+        $timesheet->update(['data' => $old]);
+
+        $this->get("/nachweise/{$timesheet->id}")->assertOk()->assertDontSee('Nicht vollständig gelesen');
+        $this->assertCount(14, $timesheet->fresh()->statement()->days);
+    }
 }

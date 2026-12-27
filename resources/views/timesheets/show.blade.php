@@ -41,6 +41,13 @@
             <div class="stripe -mx-5 mt-0.5 -mb-5" aria-hidden="true"></div>
         </section>
 
+        @if (! $statement->isComplete())
+            <section class="card flex flex-col gap-2 border-danger!">
+                <h2 class="text-lg text-danger">Nicht vollständig gelesen</h2>
+                <p class="text-[15px]">Aus dieser PDF konnte ich nicht alle Tage lesen: {{ count($statement->missingDays()) }} von {{ count($statement->missingDays()) + count($statement->days) }} fehlen. Deshalb wird aus diesem Nachweis vorerst nichts übernommen. Die PDF ist gespeichert und wird von selbst neu eingelesen, sobald der Fehler behoben ist.</p>
+            </section>
+        @endif
+
         @if (! $statement->coversMonth() || $statement->provisionalFrom)
             <p class="mx-1 text-sm text-muted">
                 @if (! $statement->coversMonth()) Der Nachweis reicht erst bis zum {{ $statement->to->isoFormat('D. MMMM') }}. @endif

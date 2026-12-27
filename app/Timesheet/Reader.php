@@ -49,6 +49,9 @@ final class Reader
         'holiday_time' => 'Freizeit Feiertag',
     ];
 
+    /** Hochzählen, wenn der Leser mehr oder anderes liest: Gespeicherte Nachweise werden dann aus der PDF neu eingelesen. */
+    public const VERSION = 2;
+
     private const DATE = '/^(\d{2})\.(\d{2})\.(\d{4})$/';
 
     public static function accepts(string $content): bool
@@ -63,9 +66,17 @@ final class Reader
         $tables = [];
         $previous = $current = [];
 
-        foreach (PdfText::pages($content) as $texts) {
-            $lines = $this->lines($texts);
+        $pages = array_map($this->lines(...), PdfText::pages($content));
 
+        // Die Spalten stehen auf jeder Seite an derselben Stelle. Der Inhalt einer Seite kann in der
+        // PDF in mehreren Teilen liegen; ein Teil ohne Tabellenkopf nutzt die Spalten der anderen.
+        $columns = [];
+
+        foreach ($pages as $lines) {
+            $columns = $columns ?: $this->columns($lines);
+        }
+
+        foreach ($pages as $lines) {
             foreach ($lines as $line) {
                 $words = array_column($line, 'text');
                 $dates = array_values(array_filter($words, fn (string $w) => preg_match(self::DATE, $w) === 1));
@@ -85,7 +96,7 @@ final class Reader
                 }
             }
 
-            if ($rows = $this->table($lines)) {
+            if ($columns !== [] && ($rows = $this->table($lines, $columns))) {
                 $tables[] = $rows;
             }
 
@@ -181,23 +192,32 @@ final class Reader
     }
 
     /**
-     * Die Zeilen der Tagestabelle einer Seite, nach Spalten zerlegt.
+     * Höhe der Kopfzeile der Tagestabelle auf der Seite, null: Dieser Teil hat keinen Tabellenkopf.
      *
      * @param  list<list<array{x: float, y: float, text: string}>>  $lines
-     * @return list<array{day: ?int, text: string, from: ?string, to: ?string, values: array<string, float>, plan: ?string}>
      */
-    private function table(array $lines): array
+    private function headerY(array $lines): ?float
     {
-        $headerY = null;
-
         foreach ($lines as $line) {
             $words = array_column($line, 'text');
 
             if (in_array('Tag', $words, true) && in_array('TAZP', $words, true)) {
-                $headerY = $line[0]['y'];
-                break;
+                return $line[0]['y'];
             }
         }
+
+        return null;
+    }
+
+    /**
+     * Die Spalten der Tagestabelle: linker Rand => Schlüssel.
+     *
+     * @param  list<list<array{x: float, y: float, text: string}>>  $lines
+     * @return array<int, string>
+     */
+    private function columns(array $lines): array
+    {
+        $headerY = $this->headerY($lines);
 
         if ($headerY === null) {
             return [];
@@ -217,10 +237,27 @@ final class Reader
         }
 
         ksort($columns);
+
+        return $columns;
+    }
+
+    /**
+     * Die Zeilen der Tagestabelle eines Seitenteils, nach Spalten zerlegt.
+     *
+     * @param  list<list<array{x: float, y: float, text: string}>>  $lines
+     * @param  array<int, string>  $columns
+     * @return list<array{day: ?int, text: string, from: ?string, to: ?string, values: array<string, float>, plan: ?string}>
+     */
+    private function table(array $lines, array $columns): array
+    {
+        $headerY = $this->headerY($lines);
+        // Ohne eigenen Tabellenkopf zählt nur, was sicher eine Tabellenzeile ist.
+        $strict = $headerY === null;
+        $afterDay = false;
         $rows = [];
 
         foreach ($lines as $line) {
-            if ($line[0]['y'] >= $headerY - 6.0) {
+            if ($headerY !== null && $line[0]['y'] >= $headerY - 6.0) {
                 continue;
             }
 
@@ -254,9 +291,14 @@ final class Reader
                 };
             }
 
-            if ($row['day'] !== null || $row['text'] !== '') {
+            $isDay = $row['day'] !== null && ($row['plan'] !== null || $row['text'] !== '');
+            $known = $isDay || in_array(mb_strtoupper($row['text']), ['EINSATZ', 'SUMME'], true);
+
+            if ($strict ? ($known || ($afterDay && $row['day'] === null && $row['text'] !== '' && $row['values'] === [])) : ($row['day'] !== null || $row['text'] !== '')) {
                 $rows[] = $row;
             }
+
+            $afterDay = $isDay || ($afterDay && $row['text'] !== '' && mb_strtoupper($row['text']) !== 'SUMME');
         }
 
         return $rows;
