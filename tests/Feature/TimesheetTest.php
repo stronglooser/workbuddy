@@ -377,4 +377,16 @@ class TimesheetTest extends TestCase
         $this->assertSame(0, $other->shifts()->count());
         $this->assertSame(1, $user->timesheets()->count());
     }
+
+    public function test_a_missing_upload_gets_an_understandable_message(): void
+    {
+        $user = $this->user();
+
+        // So kommt die Anfrage an, wenn das Gerät die ausgewählte Datei nicht mitschickt.
+        $this->actingAs($user)->post('/nachweise', [])
+            ->assertSessionHasErrors(['files' => 'Beim Server ist keine Datei angekommen. Liegt die Datei in iCloud, öffne sie zuerst einmal in der App Dateien, damit sie auf dem Gerät geladen ist, und wähle sie dann erneut aus.']);
+
+        $this->post('/einstellungen/import', [])->assertSessionHasErrors('calendar');
+        $this->assertStringContainsString('keine Datei angekommen', session('errors')->first('calendar'));
+    }
 }

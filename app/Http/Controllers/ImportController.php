@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Import\CalendarImport;
 use App\Import\UnreadableCalendar;
+use App\Support\UploadProblem;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -20,6 +21,10 @@ class ImportController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if ($problem = UploadProblem::in($request, 'calendar')) {
+            return back()->withErrors(['calendar' => $problem]);
+        }
+
         // Die Dateien kommen je nach Gerät mit unterschiedlichem Dateityp an; geprüft wird der Inhalt.
         $request->validate([
             'calendar' => ['required', 'file', 'max:'.config('workbuddy.import.max_kilobytes')],
