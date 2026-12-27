@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Timesheet;
+use App\Support\UploadProblem;
 use App\Timesheet\Adoption;
 use App\Timesheet\Check;
 use App\Timesheet\Reader;
@@ -41,6 +42,10 @@ class TimesheetController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        if ($problem = UploadProblem::in($request, 'files')) {
+            return back()->withErrors(['files' => $problem]);
+        }
+
         // Geprüft wird der Inhalt, nicht der Dateityp, den das Gerät meldet.
         $request->validate([
             'files' => ['required', 'array', 'min:1', 'max:'.config('workbuddy.timesheet.max_files')],
