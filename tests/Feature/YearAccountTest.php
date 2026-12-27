@@ -96,20 +96,22 @@ class YearAccountTest extends TestCase
         $this->assertSame(2, $account->months()[3]['shifts']);
     }
 
-    public function test_holiday_is_credited_to_everyone_and_again_for_a_full_shift(): void
+    public function test_shift_on_a_holiday_counts_holiday_plus_shift(): void
     {
         $user = $this->user();
         $free = $this->account($user)->byKind();
 
-        $this->assertArrayNotHasKey('holiday_work', $free);
-
-        // Karfreitag 2026.
+        // Karfreitag 2026: 16 h für den Feiertag, 16 h für den Dienst, kein weiterer Zuschlag.
         $this->shift($user, '2026-04-03');
         $worked = $this->account($user)->byKind();
 
         $this->assertSame($free['holiday'], $worked['holiday']);
-        $this->assertSame(16 * 60, $worked['holiday_work']);
         $this->assertSame(16 * 60, $worked['shift']);
+        $this->assertArrayNotHasKey('holiday_work', $worked);
+
+        // Ein Zuschlag bleibt einstellbar.
+        Rulebook::store($user, ['holiday_worked_extra_hours' => 16]);
+        $this->assertSame(16 * 60, $this->account($user)->byKind()['holiday_work']);
     }
 
     public function test_vacation_counts_the_shifts_of_the_rhythm_in_the_period(): void

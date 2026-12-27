@@ -5,6 +5,7 @@
 @php
     $t = fn (string $key) => $rules->text($key);
     $credit = $t('shift_credit_hours');
+    $holidayShift = rtrim(rtrim(number_format($rules->number('holiday_credit_hours') + $rules->number('shift_credit_hours'), 2, ',', '.'), '0'), ',');
     // Ein Drittel von 24 Stunden.
     $third = '8';
 
@@ -67,10 +68,9 @@
 
         ['feiertage', 'Feiertage', "Für jeden Wochenfeiertag bekommst du {$t('holiday_credit_hours')} Stunden gutgeschrieben, egal ob du Dienst hast.", [
             'Das gilt auch für Heiligabend, Silvester und Rosenmontag.',
-            'Hast du an so einem Tag Dienst, zählt der Dienst zusätzlich ganz normal.',
             $rules->number('holiday_worked_extra_hours') > 0
-                ? "Leistest du am Feiertag oder Vorfesttag eine 24-Stunden-Schicht, kommen noch einmal {$t('holiday_worked_extra_hours')} Stunden dazu."
-                : 'Ein Zuschlag für eine 24-Stunden-Schicht am Feiertag ist in deinen Regelwerten nicht eingestellt.',
+                ? "Hast du an so einem Tag Dienst, zählt der Dienst zusätzlich ganz normal, und für eine 24-Stunden-Schicht kommen noch einmal {$t('holiday_worked_extra_hours')} Stunden dazu."
+                : "Hast du an so einem Tag einen 24-Stunden-Dienst, zählt er zusätzlich ganz normal. Zusammen sind das {$holidayShift} Stunden: {$t('holiday_credit_hours')} für den Feiertag, {$credit} für den Dienst.",
         ], 'Die Feiertage stehen im Kalender und werden im Stundenkonto automatisch gutgeschrieben.', '4.3'],
 
         ['krank', 'Krankheit', 'Krank zählt so, wie du im Dienstplan eingeteilt warst.', [
