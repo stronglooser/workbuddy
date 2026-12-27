@@ -26,17 +26,36 @@ final class VacationPlanner
 
     private readonly Rulebook $rules;
 
-    /** @var array<string, bool> Y-m-d => Planschicht an diesem Tag */
+    /*
+     * Gerechnet wird mit Tagesnummern (Tage seit 1.1.1970) statt mit Datumsobjekten.
+     * Der Planer prüft für ein Jahr tausende Varianten; mit Datumsobjekten brauchte
+     * die Seite bei vielen Einträgen mehrere Sekunden und hielt den Server auf.
+     * Datumsobjekte entstehen erst für die Vorschläge, die angezeigt werden.
+     */
+
+    /** @var array<int, bool> Tagesnummer => Planschicht an diesem Tag */
     private array $plan = [];
 
-    /** @var array<string, ?CarbonImmutable> gemerkte Nachbarschichten, Schlüssel Richtung und Y-m-d */
-    private array $neighbours = [];
+    /** @var array<int, ?int> nächste Planschicht nach dieser Tagesnummer */
+    private array $next = [];
 
-    /** @var array<string, ?VacationOption> schon gebaute Vorschläge, Schlüssel erste Schicht, Schichten, BU davor, BU danach */
-    private array $built = [];
+    /** @var array<int, ?int> letzte Planschicht vor dieser Tagesnummer */
+    private array $previous = [];
+
+    /** @var array<int, CarbonImmutable> */
+    private array $dates = [];
+
+    /** @var array<int, string> Tagesnummer => Y-m */
+    private array $months = [];
 
     /** @var Collection<int, Absence>|null */
     private ?Collection $absences = null;
+
+    /** @var list<array{int, int, string}>|null Abwesenheiten als erster Tag, letzter Tag, Art */
+    private ?array $spans = null;
+
+    /** @var array<int, Absence>|null Tagesnummer => erste Abwesenheit an diesem Tag */
+    private ?array $absenceByDay = null;
 
     public function __construct(private readonly User $user)
     {
@@ -51,7 +70,7 @@ final class VacationPlanner
 
     public function isPlanDay(CarbonImmutable $date): bool
     {
-        return $this->plan[$date->format('Y-m-d')] ??= $this->schedule->planShiftOn($date) !== null;
+        return $this->isPlan(self::number($date));
     }
 
     /** Ist der Jahresplan für diesen Tag nur aus dem Muster gerechnet und noch nicht abgeglichen? */
@@ -63,15 +82,7 @@ final class VacationPlanner
     /** @return list<CarbonImmutable> Schichten des Jahresplans im Zeitraum */
     public function planDates(CarbonImmutable $from, CarbonImmutable $to): array
     {
-        $dates = [];
-
-        for ($date = $from->startOfDay(); $date->lte($to); $date = $date->addDay()) {
-            if ($this->isPlanDay($date)) {
-                $dates[] = $date;
-            }
-        }
-
-        return $dates;
+        return array_map($this->date(...), $this->planNumbers(self::number($from), self::number($to)));
     }
 
     /**
@@ -83,16 +94,7 @@ final class VacationPlanner
      */
     public function options(CarbonImmutable $from, CarbonImmutable $to, int $shifts, bool $withBu = true): array
     {
-        $options = [];
-
-        foreach ($this->planDates($from, $to) as $first) {
-            array_push($options, ...$this->variants($first, $shifts, $withBu));
-        }
-
-        usort($options, fn (VacationOption $a, VacationOption $b) => [$b->freeDays(), $a->buDays(), $b->weekendDays(), $a->from]
-            <=> [$a->freeDays(), $b->buDays(), $a->weekendDays(), $b->from]);
-
-        return $options;
+        return array_map($this->toOption(...), $this->candidates(self::number($from), self::number($to), $shifts, $withBu));
     }
 
     /**
@@ -105,28 +107,30 @@ final class VacationPlanner
     {
         $min = max(1, $this->rules->int('vacation_block_min_shifts'));
         $max = max($min, $this->rules->int('vacation_shifts'));
+        $wantFrom = self::number($from);
+        $wantTo = self::number($to);
         $found = [];
 
-        foreach ($this->planDates($from->subDays(45), $to) as $first) {
+        foreach ($this->planNumbers($wantFrom - 45, $wantTo) as $first) {
             for ($shifts = $min; $shifts <= $max; $shifts++) {
                 foreach ($this->variants($first, $shifts, $withBu) as $option) {
-                    if ($option->freeFrom->gt($from) || $option->freeTo->lt($to)) {
+                    if ($option['freeFrom'] > $wantFrom || $option['freeTo'] < $wantTo) {
                         continue;
                     }
 
-                    $key = $option->shiftCount().'-'.$option->buDays();
+                    $key = $shifts.'-'.$option['bu'];
 
-                    if (! isset($found[$key]) || $option->freeDays() > $found[$key]->freeDays()) {
+                    if (! isset($found[$key]) || $option['free'] > $found[$key]['free']) {
                         $found[$key] = $option;
                     }
                 }
             }
         }
 
-        $best = array_filter($found, function (VacationOption $option) use ($found) {
+        $best = array_filter($found, function (array $option) use ($found) {
             foreach ($found as $other) {
-                if ($other->shiftCount() <= $option->shiftCount() && $other->buDays() <= $option->buDays()
-                    && ($other->shiftCount() < $option->shiftCount() || $other->buDays() < $option->buDays())) {
+                if (count($other['run']) <= count($option['run']) && $other['bu'] <= $option['bu']
+                    && (count($other['run']) < count($option['run']) || $other['bu'] < $option['bu'])) {
                     return false;
                 }
             }
@@ -134,9 +138,9 @@ final class VacationPlanner
             return true;
         });
 
-        usort($best, fn (VacationOption $a, VacationOption $b) => [$a->shiftCount(), $a->buDays()] <=> [$b->shiftCount(), $b->buDays()]);
+        usort($best, fn (array $a, array $b) => [count($a['run']), $a['bu']] <=> [count($b['run']), $b['bu']]);
 
-        return $best;
+        return array_map($this->toOption(...), $best);
     }
 
     /**
@@ -147,16 +151,19 @@ final class VacationPlanner
      */
     public function bestBySize(int $year, int $upTo = 6): array
     {
-        $from = CarbonImmutable::create($year, 1, 1);
-        $to = CarbonImmutable::create($year, 12, 31);
+        $from = self::number(CarbonImmutable::create($year, 1, 1));
+        $to = self::number(CarbonImmutable::create($year, 12, 31));
         $min = max(1, $this->rules->int('vacation_block_min_shifts'));
         $table = [];
 
         for ($shifts = $min; $shifts <= max($min, $upTo); $shifts++) {
-            $plain = $this->options($from, $to, $shifts, false)[0] ?? null;
-            $bu = $this->options($from, $to, $shifts, true)[0] ?? null;
+            $plain = $this->candidates($from, $to, $shifts, false)[0] ?? null;
+            $bu = $this->candidates($from, $to, $shifts, true)[0] ?? null;
 
-            $table[$shifts] = ['plain' => $plain, 'bu' => $bu && $bu->buDays() > 0 ? $bu : null];
+            $table[$shifts] = [
+                'plain' => $plain ? $this->toOption($plain) : null,
+                'bu' => $bu && $bu['bu'] > 0 ? $this->toOption($bu) : null,
+            ];
         }
 
         return $table;
@@ -167,7 +174,10 @@ final class VacationPlanner
      */
     public function option(CarbonImmutable $first, int $shifts, int $buBefore, int $buAfter): ?VacationOption
     {
-        return $this->isPlanDay($first) ? $this->build($first, $shifts, $buBefore, $buAfter) : null;
+        $number = self::number($first);
+        $candidate = $this->isPlan($number) ? $this->build($number, $shifts, $buBefore, $buAfter) : null;
+
+        return $candidate ? $this->toOption($candidate) : null;
     }
 
     /**
@@ -193,7 +203,8 @@ final class VacationPlanner
         }
 
         $this->absences = null;
-        $this->built = [];
+        $this->spans = null;
+        $this->absenceByDay = null;
     }
 
     /**
@@ -349,11 +360,37 @@ final class VacationPlanner
     }
 
     /**
+     * Vorschläge als Zahlen, beste zuerst: längste freie Zeit, wenigste BU-Tage,
+     * meiste Wochenendtage, frühester Beginn.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function candidates(int $from, int $to, int $shifts, bool $withBu): array
+    {
+        $candidates = [];
+
+        foreach ($this->planNumbers($from, $to) as $first) {
+            array_push($candidates, ...$this->variants($first, $shifts, $withBu));
+        }
+
+        foreach ($candidates as &$candidate) {
+            $candidate['weekend'] = self::weekendDays($candidate['freeFrom'], $candidate['freeTo']);
+        }
+
+        unset($candidate);
+
+        usort($candidates, fn (array $a, array $b) => [$b['free'], $a['bu'], $b['weekend'], $a['from']]
+            <=> [$a['free'], $b['bu'], $a['weekend'], $b['from']]);
+
+        return $candidates;
+    }
+
+    /**
      * Alle sinnvollen Varianten für einen Block, der mit dieser Planschicht beginnt.
      *
-     * @return list<VacationOption>
+     * @return list<array<string, mixed>>
      */
-    private function variants(CarbonImmutable $first, int $shifts, bool $withBu): array
+    private function variants(int $first, int $shifts, bool $withBu): array
     {
         $row = $withBu ? max(0, $this->rules->int('bu_days_in_row')) : 0;
         $variants = [];
@@ -366,9 +403,11 @@ final class VacationPlanner
             }
         }
 
-        return array_values(array_filter($variants, function (VacationOption $option) use ($variants) {
+        // Weg mit allem, was bei gleichem Einsatz von einer anderen Variante übertroffen wird.
+        return array_values(array_filter($variants, function (array $option) use ($variants) {
             foreach ($variants as $other) {
-                if ($other->beats($option)) {
+                if ($other['bu'] <= $option['bu'] && $other['free'] >= $option['free']
+                    && ($other['bu'] < $option['bu'] || $other['free'] > $option['free'])) {
                     return false;
                 }
             }
@@ -377,16 +416,12 @@ final class VacationPlanner
         }));
     }
 
-    private function build(CarbonImmutable $first, int $shifts, int $buBefore, int $buAfter): ?VacationOption
-    {
-        $key = $first->format('Y-m-d')."-{$shifts}-{$buBefore}-{$buAfter}";
-
-        return array_key_exists($key, $this->built)
-            ? $this->built[$key]
-            : $this->built[$key] = $this->assemble($first, $shifts, $buBefore, $buAfter);
-    }
-
-    private function assemble(CarbonImmutable $first, int $shifts, int $buBefore, int $buAfter): ?VacationOption
+    /**
+     * Ein Block aus so vielen Planschichten ab $first mit BU-Tagen davor und danach, als Tagesnummern.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function build(int $first, int $shifts, int $buBefore, int $buAfter): ?array
     {
         if ($shifts < 1 || $buBefore < 0 || $buAfter < 0) {
             return null;
@@ -395,19 +430,19 @@ final class VacationPlanner
         $run = [$first];
 
         while (count($run) < $shifts) {
-            $next = $this->nextPlanAfter($run[count($run) - 1]);
+            $next = $this->nextPlan($run[count($run) - 1]);
 
-            if (! $next) {
+            if ($next === null) {
                 return null;
             }
 
             $run[] = $next;
         }
 
-        $previous = $this->lastPlanBefore($first);
-        $following = $this->nextPlanAfter($run[count($run) - 1]);
+        $previous = $this->previousPlan($first);
+        $following = $this->nextPlan($run[count($run) - 1]);
 
-        if (! $previous || ! $following) {
+        if ($previous === null || $following === null) {
             return null;
         }
 
@@ -417,44 +452,44 @@ final class VacationPlanner
 
         if ($buBefore === 0) {
             // Am Tag nach einem Dienst kann der Urlaub nicht beginnen.
-            if ($previous->addDay()->equalTo($first)) {
+            if ($previous + 1 === $first) {
                 return null;
             }
 
-            $from = $previous->addDays(2);
-            $freeFrom = $previous->addDay();
+            $from = $previous + 2;
+            $freeFrom = $previous + 1;
         } else {
             // Die BU-Tage decken die letzte Planschicht davor, der Urlaub schließt direkt an.
-            $before = [$previous->subDays($buBefore - 1), $previous];
-            $from = $previous->addDay();
-            $earlier = $this->lastPlanBefore($before[0]);
+            $before = [$previous - ($buBefore - 1), $previous];
+            $from = $previous + 1;
+            $earlier = $this->previousPlan($before[0]);
 
-            if (! $earlier) {
+            if ($earlier === null) {
                 return null;
             }
 
-            $freeFrom = $earlier->addDay();
-            array_push($dropped, ...$this->planDates(...$before));
+            $freeFrom = $earlier + 1;
+            array_push($dropped, ...$this->planNumbers(...$before));
         }
 
-        $to = $following->subDay();
+        $to = $following - 1;
 
         if ($buAfter === 0) {
             $freeTo = $to;
         } else {
-            $after = [$following, $following->addDays($buAfter - 1)];
-            $later = $this->nextPlanAfter($after[1]);
+            $after = [$following, $following + $buAfter - 1];
+            $later = $this->nextPlan($after[1]);
 
-            if (! $later) {
+            if ($later === null) {
                 return null;
             }
 
-            $freeTo = $later->subDay();
-            array_push($dropped, ...$this->planDates(...$after));
+            $freeTo = $later - 1;
+            array_push($dropped, ...$this->planNumbers(...$after));
         }
 
         // BU-Tage davor und danach gibt es nur, wenn der Urlaub über einen Monatswechsel reicht.
-        if ($before && $after && $from->isSameMonth($to)) {
+        if ($before && $after && $this->month($from) === $this->month($to)) {
             return null;
         }
 
@@ -462,72 +497,174 @@ final class VacationPlanner
         $start = $before[0] ?? $from;
         $end = $after[1] ?? $to;
 
-        foreach ($this->absences() as $absence) {
-            if ($absence->starts_on->lte($end) && $absence->ends_on->gte($start)) {
+        foreach ($this->spans() as [$absenceFrom, $absenceTo, $type]) {
+            if ($absenceFrom <= $end && $absenceTo >= $start) {
                 return null;
             }
 
             // Je Kalendermonat nur ein BU-Block.
-            if ($absence->type === 'bu') {
+            if ($type === 'bu') {
                 foreach (array_filter([$before, $after]) as [$buFrom]) {
-                    if ($absence->starts_on->isSameMonth($buFrom)) {
+                    if ($this->month($absenceFrom) === $this->month($buFrom)) {
                         return null;
                     }
                 }
             }
         }
 
-        return new VacationOption($run, $from, $to, $before, $after, $freeFrom, $freeTo, $dropped);
+        return [
+            'run' => $run,
+            'from' => $from,
+            'to' => $to,
+            'before' => $before,
+            'after' => $after,
+            'freeFrom' => $freeFrom,
+            'freeTo' => $freeTo,
+            'dropped' => $dropped,
+            'free' => $freeTo - $freeFrom + 1,
+            'bu' => $buBefore + $buAfter,
+        ];
+    }
+
+    /** @param  array<string, mixed>  $candidate */
+    private function toOption(array $candidate): VacationOption
+    {
+        $pair = fn (?array $days) => $days ? [$this->date($days[0]), $this->date($days[1])] : null;
+
+        return new VacationOption(
+            array_map($this->date(...), $candidate['run']),
+            $this->date($candidate['from']),
+            $this->date($candidate['to']),
+            $pair($candidate['before']),
+            $pair($candidate['after']),
+            $this->date($candidate['freeFrom']),
+            $this->date($candidate['freeTo']),
+            array_map($this->date(...), $candidate['dropped']),
+        );
     }
 
     private function lastPlanBefore(CarbonImmutable $date): ?CarbonImmutable
     {
-        $key = '<'.$date->format('Y-m-d');
+        $number = $this->previousPlan(self::number($date));
 
-        return array_key_exists($key, $this->neighbours)
-            ? $this->neighbours[$key]
-            : $this->neighbours[$key] = $this->searchPlanBefore($date);
+        return $number === null ? null : $this->date($number);
     }
 
     private function nextPlanAfter(CarbonImmutable $date): ?CarbonImmutable
     {
-        $key = '>'.$date->format('Y-m-d');
+        $number = $this->nextPlan(self::number($date));
 
-        return array_key_exists($key, $this->neighbours)
-            ? $this->neighbours[$key]
-            : $this->neighbours[$key] = $this->searchPlanAfter($date);
+        return $number === null ? null : $this->date($number);
     }
 
-    private function searchPlanBefore(CarbonImmutable $date): ?CarbonImmutable
+    private function previousPlan(int $day): ?int
     {
-        for ($i = 1; $i <= 62; $i++) {
-            if ($this->isPlanDay($date->subDays($i))) {
-                return $date->subDays($i);
+        if (! array_key_exists($day, $this->previous)) {
+            $this->previous[$day] = null;
+
+            for ($i = 1; $i <= 62; $i++) {
+                if ($this->isPlan($day - $i)) {
+                    $this->previous[$day] = $day - $i;
+                    break;
+                }
             }
         }
 
-        return null;
+        return $this->previous[$day];
     }
 
-    private function searchPlanAfter(CarbonImmutable $date): ?CarbonImmutable
+    private function nextPlan(int $day): ?int
     {
-        for ($i = 1; $i <= 62; $i++) {
-            if ($this->isPlanDay($date->addDays($i))) {
-                return $date->addDays($i);
+        if (! array_key_exists($day, $this->next)) {
+            $this->next[$day] = null;
+
+            for ($i = 1; $i <= 62; $i++) {
+                if ($this->isPlan($day + $i)) {
+                    $this->next[$day] = $day + $i;
+                    break;
+                }
             }
         }
 
-        return null;
+        return $this->next[$day];
+    }
+
+    private function isPlan(int $day): bool
+    {
+        return $this->plan[$day] ??= $this->schedule->planShiftOn($this->date($day)) !== null;
+    }
+
+    /** @return list<int> Planschichten von $from bis $to */
+    private function planNumbers(int $from, int $to): array
+    {
+        $days = [];
+
+        for ($day = $from; $day <= $to; $day++) {
+            if ($this->isPlan($day)) {
+                $days[] = $day;
+            }
+        }
+
+        return $days;
     }
 
     private function absenceOn(CarbonImmutable $date): ?Absence
     {
-        return $this->absences()->first(fn (Absence $absence) => $absence->covers($date));
+        if ($this->absenceByDay === null) {
+            $this->absenceByDay = [];
+
+            foreach ($this->absences() as $absence) {
+                $to = self::number($absence->ends_on);
+
+                for ($day = self::number($absence->starts_on); $day <= $to; $day++) {
+                    $this->absenceByDay[$day] ??= $absence;
+                }
+            }
+        }
+
+        return $this->absenceByDay[self::number($date)] ?? null;
+    }
+
+    /** @return list<array{int, int, string}> */
+    private function spans(): array
+    {
+        return $this->spans ??= $this->absences()
+            ->map(fn (Absence $absence) => [self::number($absence->starts_on), self::number($absence->ends_on), $absence->type])
+            ->values()
+            ->all();
     }
 
     /** @return Collection<int, Absence> alles außer Abgelehntem */
     private function absences(): Collection
     {
         return $this->absences ??= $this->user->absences()->counting()->orderBy('starts_on')->get();
+    }
+
+    /** Tagesnummer eines Kalendertags, unabhängig von Uhrzeit und Zeitzone. */
+    private static function number(CarbonImmutable $date): int
+    {
+        return intdiv(gmmktime(0, 0, 0, $date->month, $date->day, $date->year), 86400);
+    }
+
+    private function date(int $day): CarbonImmutable
+    {
+        return $this->dates[$day] ??= CarbonImmutable::parse(gmdate('Y-m-d', $day * 86400));
+    }
+
+    private function month(int $day): string
+    {
+        return $this->months[$day] ??= gmdate('Y-m', $day * 86400);
+    }
+
+    /** Samstage und Sonntage von $from bis $to. Der 1.1.1970 war ein Donnerstag. */
+    private static function weekendDays(int $from, int $to): int
+    {
+        $count = 0;
+
+        for ($day = $from; $day <= $to; $day++) {
+            $count += ($day + 3) % 7 >= 5 ? 1 : 0;
+        }
+
+        return $count;
     }
 }
