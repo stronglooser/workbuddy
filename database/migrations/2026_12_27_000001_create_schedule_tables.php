@@ -32,6 +32,8 @@ return new class extends Migration
             $table->date('reference_date');
             $table->date('valid_from');
             $table->date('valid_until')->nullable();
+            // true: Rhythmustage sind nur mögliche Dienste und werden einzeln bestätigt.
+            $table->boolean('confirm_required')->default(true);
             $table->timestamps();
 
             $table->index(['user_id', 'valid_from']);

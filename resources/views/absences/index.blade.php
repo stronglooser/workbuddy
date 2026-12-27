@@ -62,7 +62,9 @@
                             <span class="text-[15px] font-bold">{{ $absence->label() }}</span>
                             <span class="text-sm text-muted">
                                 {{ $absence->starts_on->isoFormat('D.M.YYYY') }}@if (! $absence->starts_on->equalTo($absence->ends_on)) – {{ $absence->ends_on->isoFormat('D.M.YYYY') }}@endif
-                                · trifft {{ $hits[$absence->id] }} {{ $hits[$absence->id] === 1 ? 'Dienst' : 'Dienste' }}
+                                @php $hit = $hits[$absence->id]; @endphp
+                                @if ($hit['shifts'] > 0) · trifft {{ $hit['shifts'] }} {{ $hit['shifts'] === 1 ? 'Dienst' : 'Dienste' }} @endif
+                                @if ($hit['possible'] > 0) · {{ $hit['possible'] }} {{ $hit['possible'] === 1 ? 'möglicher Diensttag' : 'mögliche Diensttage' }} @endif
                             </span>
                             @if ($absence->note)
                                 <span class="text-sm">{{ $absence->note }}</span>

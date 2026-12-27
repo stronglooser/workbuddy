@@ -34,10 +34,16 @@ final class PlannedShift
         return $this->status === Shift::STATUS_CANCELLED;
     }
 
+    /** Möglicher Diensttag nach Rhythmus, noch nicht bestätigt. */
+    public function isPossible(): bool
+    {
+        return $this->status === Shift::STATUS_POSSIBLE;
+    }
+
     /** Findet der Dienst nach heutigem Stand statt? */
     public function isActive(): bool
     {
-        return ! $this->isCancelled() && ! $this->coveredByAbsence;
+        return ! $this->isCancelled() && ! $this->isPossible() && ! $this->coveredByAbsence;
     }
 
     /** Dauer nach der Uhr an der Wand, ohne Zeitumstellung. */

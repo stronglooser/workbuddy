@@ -266,6 +266,12 @@
         @apply bg-brand font-bold text-on-brand;
     }
 
+    /* Möglicher Diensttag nach Rhythmus: Ring statt Fläche. */
+    .day-possible {
+        border: 2px solid var(--wb-brand);
+        @apply font-semibold;
+    }
+
     .day-absence {
         @apply bg-soft font-semibold;
     }

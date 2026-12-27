@@ -120,7 +120,9 @@ final class Schedule
 
         [$start, $end] = WallClock::span($date, $type->starts_at, $type->duration_minutes);
 
-        return new PlannedShift($date, $type, $start, $end, Shift::ORIGIN_RULE, Shift::STATUS_PLANNED, $type->credited_minutes);
+        $status = $rule->confirm_required ? Shift::STATUS_POSSIBLE : Shift::STATUS_PLANNED;
+
+        return new PlannedShift($date, $type, $start, $end, Shift::ORIGIN_RULE, $status, $type->credited_minutes);
     }
 
     /**

@@ -14,6 +14,12 @@ class ScheduleTest extends TestCase
 {
     use RefreshDatabase;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['workbuddy.defaults.rotation_confirm' => false]);
+    }
+
     private function user(string $firstShift = '2026-03-01'): User
     {
         $user = User::factory()->create();
@@ -66,6 +72,7 @@ class ScheduleTest extends TestCase
             'pattern' => [$type->id, null, null],
             'reference_date' => '2026-03-10',
             'valid_from' => '2026-03-10',
+            'confirm_required' => false,
         ]);
 
         $this->assertSame(

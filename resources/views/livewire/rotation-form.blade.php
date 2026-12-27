@@ -50,6 +50,13 @@
         </div>
     </fieldset>
 
+    <label class="flex items-start gap-3 text-[15px] font-semibold">
+        <input class="mt-0.5 size-5 flex-none accent-[var(--wb-fg)]" type="checkbox" wire:model="confirmRequired">
+        <span>Rhythmustage sind nur mögliche Dienste
+            <span class="block text-sm font-normal text-muted">Der Kalender zeigt sie als Ring. Ein Dienst zählt erst, wenn du ihn bestätigst. Ohne Haken gilt jeder Rhythmustag als Dienst.</span>
+        </span>
+    </label>
+
     @if ($preview)
         <div>
             <p class="label">Vorschau der ersten 14 Tage</p>

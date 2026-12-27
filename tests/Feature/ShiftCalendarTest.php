@@ -22,6 +22,7 @@ class ShiftCalendarTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        config(['workbuddy.defaults.rotation_confirm' => false]);
         $this->travelTo(CarbonImmutable::parse('2026-03-10 12:00'));
 
         $this->user = User::factory()->create();

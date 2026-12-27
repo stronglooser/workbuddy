@@ -179,16 +179,40 @@ class ShiftCalendar extends Component
         $this->resetForm();
     }
 
-    /** Dienst fällt aus: Regeldienste werden als entfallen markiert, eigene gelöscht. */
+    /** Möglichen Diensttag mit den üblichen Zeiten als Dienst übernehmen. */
+    public function confirmShift(string $key): void
+    {
+        $shift = $this->find($key);
+
+        if ($shift && $shift->isPossible() && ! $shift->record) {
+            $this->user()->shifts()->create([
+                'shift_type_id' => $shift->type->id,
+                'date' => $shift->date,
+                'starts_at' => $shift->startsAt,
+                'ends_at' => $shift->endsAt,
+                'credited_minutes' => $shift->credited(),
+                'origin' => Shift::ORIGIN_RULE,
+            ]);
+        }
+
+        $this->resetForm();
+    }
+
+    /**
+     * Dienst fällt aus: eigene Dienste und bestätigte mögliche Dienste werden
+     * gelöscht, feste Regeldienste als entfallen markiert.
+     */
     public function cancelShift(string $key): void
     {
         $shift = $this->find($key);
 
-        if (! $shift) {
+        if (! $shift || $shift->isPossible()) {
             return;
         }
 
-        if (! $shift->fromRule()) {
+        $byRule = Schedule::for($this->user())->ruleShiftOn($shift->date);
+
+        if (! $shift->fromRule() || ($shift->record && ($byRule === null || $byRule->isPossible()))) {
             $shift->record?->delete();
         } elseif ($shift->record) {
             $shift->record->update(['status' => Shift::STATUS_CANCELLED]);
@@ -228,10 +252,12 @@ class ShiftCalendar extends Component
 
         $days = $schedule->days($first->startOfWeek(), $last->endOfWeek()->startOfDay());
         $monthShifts = [];
+        $possibleCount = 0;
 
         foreach ($days as $day) {
             if ($day->date->isSameMonth($first)) {
                 array_push($monthShifts, ...$day->activeShifts());
+                $possibleCount += $day->isPossible() ? 1 : 0;
             }
         }
 
@@ -240,6 +266,7 @@ class ShiftCalendar extends Component
             'today' => $now->startOfDay(),
             'days' => $days,
             'monthCount' => count($monthShifts),
+            'possibleCount' => $possibleCount,
             'monthMinutes' => array_sum(array_map(fn (PlannedShift $s) => $s->credited(), $monthShifts)),
             'selectedDay' => $this->selected ? $schedule->day(CarbonImmutable::parse($this->selected)) : null,
             'upcoming' => $schedule->upcoming($now, 5),

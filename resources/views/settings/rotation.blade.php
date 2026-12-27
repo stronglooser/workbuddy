@@ -14,6 +14,7 @@
                         <span class="text-sm text-muted">
                             ab {{ $rule->valid_from->isoFormat('D.M.YYYY') }}@if ($rule->valid_until) bis {{ $rule->valid_until->isoFormat('D.M.YYYY') }}@endif
                             · {{ collect($rule->pattern)->map(fn ($id) => $id === null ? 'frei' : ($types->get($id)?->short ?? '?'))->implode(' · ') }}
+                            · {{ $rule->confirm_required ? 'Dienste werden bestätigt' : 'jeder Rhythmustag ist Dienst' }}
                         </span>
                     </span>
                     <span class="ml-auto flex gap-2">

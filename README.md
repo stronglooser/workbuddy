@@ -6,7 +6,7 @@ Dienste, Ruhezeiten und Überstunden im Blick. Eine persönliche Dienstzeit-App 
 
 - Anmeldung mit E-Mail und Passwort, Konten nur per Befehl, keine Selbstregistrierung
 - Dienstarten mit Beginn, Dauer und getrennt geführter angerechneter Arbeitszeit
-- Rotationsregel mit Muster, erstem Tag und Gültig-ab-Datum; einzelne Tage lassen sich im Kalender ändern oder als entfallen markieren
+- Rotationsregel mit Muster, erstem Tag und Gültig-ab-Datum. Vorgabe: Rhythmustage sind mögliche Dienste und werden im Kalender bestätigt; wahlweise gilt jeder Rhythmustag als Dienst
 - Monatskalender, Startseite mit nächstem Dienst und Wochenübersicht
 - Abwesenheiten: Urlaub, BU-Tag, Krank, Lehrgang (auch mit Übernachtung), Freischicht
 - Eigenes Kalender-Abo (ICS) mit geheimem Link

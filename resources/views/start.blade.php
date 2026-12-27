@@ -68,8 +68,8 @@
             @else
                 <div class="flex flex-col gap-1">
                     <span class="text-sm font-semibold">Nächster Dienst</span>
-                    <span class="text-2xl font-extrabold tracking-tight">Kein Dienst geplant</span>
-                    <a class="font-medium underline" href="{{ route('rotation.index') }}">Rotationsregel einrichten</a>
+                    <span class="text-2xl font-extrabold tracking-tight">Kein Dienst eingetragen</span>
+                    <a class="font-medium underline" href="{{ route('shifts.index') }}">Dienste im Kalender bestätigen</a>
                 </div>
             @endif
             <div class="stripe -mx-5 mt-0.5 -mb-5" aria-hidden="true"></div>
@@ -83,11 +83,12 @@
                         $day->hasActiveShift() => 'day-shift',
                         $day->absence?->type === 'fortbildung' => 'day-course',
                         $day->absence !== null => 'day-absence',
+                        $day->isPossible() => 'day-possible',
                         default => 'border border-line',
                     };
                 @endphp
                 <a href="{{ route('shifts.index', ['tag' => $key]) }}" class="flex flex-col items-center gap-1.5"
-                   aria-label="{{ $day->date->isoFormat('dddd, D. MMMM') }}{{ $day->hasActiveShift() ? ', Dienst' : '' }}{{ $day->absence ? ', '.$day->absence->label() : '' }}">
+                   aria-label="{{ $day->date->isoFormat('dddd, D. MMMM') }}{{ $day->hasActiveShift() ? ', Dienst' : '' }}{{ $day->isPossible() ? ', möglicher Dienst' : '' }}{{ $day->absence ? ', '.$day->absence->label() : '' }}">
                     <span class="text-[13px] {{ $isToday ? 'font-bold' : 'text-muted' }}">{{ $day->date->isoFormat('dd') }}</span>
                     <span class="day {{ $classes }} {{ $isToday ? 'day-today' : '' }}">{{ $day->date->day }}</span>
                 </a>

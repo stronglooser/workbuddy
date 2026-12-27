@@ -24,6 +24,8 @@ return [
         ],
         // Ein Tag Dienst, ein Tag frei. Einträge sind Schlüssel aus shift_types oder null für frei.
         'rotation_pattern' => ['24h', null],
+        // true: Der Rhythmus nennt nur mögliche Diensttage; echte Dienste werden im Kalender bestätigt.
+        'rotation_confirm' => true,
     ],
 
     'themes' => ['blau', 'sand', 'rot'],

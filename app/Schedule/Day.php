@@ -27,6 +27,22 @@ final class Day
         return $this->activeShifts() !== [];
     }
 
+    /** Möglicher Diensttag nach Rhythmus, an dem noch nichts bestätigt und nichts anderes eingetragen ist. */
+    public function isPossible(): bool
+    {
+        if ($this->absence || $this->hasActiveShift()) {
+            return false;
+        }
+
+        foreach ($this->shifts as $shift) {
+            if ($shift->isPossible()) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function hasManualShift(): bool
     {
         foreach ($this->activeShifts() as $shift) {

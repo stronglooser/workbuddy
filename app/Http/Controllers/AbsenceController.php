@@ -22,11 +22,11 @@ class AbsenceController extends Controller
         // Wie viele Regeldienste trifft die Abwesenheit tatsächlich?
         $hits = [];
         foreach ($absences as $absence) {
-            $hits[$absence->id] = 0;
+            $hits[$absence->id] = ['shifts' => 0, 'possible' => 0];
             foreach ($schedule->days($absence->starts_on, $absence->ends_on) as $day) {
                 foreach ($day->shifts as $shift) {
                     if ($shift->coveredByAbsence && ! $shift->isCancelled() && $day->absence?->is($absence)) {
-                        $hits[$absence->id]++;
+                        $hits[$absence->id][$shift->isPossible() ? 'possible' : 'shifts']++;
                     }
                 }
             }

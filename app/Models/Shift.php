@@ -13,6 +13,9 @@ class Shift extends Model
 
     public const ORIGIN_MANUAL = 'manual';
 
+    /** Nur berechnet, nie gespeichert: möglicher Diensttag nach Rhythmus, noch nicht bestätigt. */
+    public const STATUS_POSSIBLE = 'possible';
+
     public const STATUS_PLANNED = 'planned';
 
     public const STATUS_WORKED = 'worked';

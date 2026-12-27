@@ -40,6 +40,7 @@ final class SetUpNewUser
             ),
             'reference_date' => $firstShiftDay,
             'valid_from' => $firstShiftDay,
+            'confirm_required' => config('workbuddy.defaults.rotation_confirm'),
         ]);
     }
 }

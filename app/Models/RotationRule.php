@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['name', 'pattern', 'reference_date', 'valid_from', 'valid_until'])]
+#[Fillable(['name', 'pattern', 'reference_date', 'valid_from', 'valid_until', 'confirm_required'])]
 class RotationRule extends Model
 {
     protected function casts(): array
@@ -17,6 +17,7 @@ class RotationRule extends Model
             'reference_date' => 'immutable_date',
             'valid_from' => 'immutable_date',
             'valid_until' => 'immutable_date',
+            'confirm_required' => 'boolean',
         ];
     }
 
