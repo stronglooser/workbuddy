@@ -1,6 +1,6 @@
 // Kleiner Service Worker: macht die App installierbar und zeigt ohne Netz
 // einen Hinweis statt einer Browser-Fehlerseite. Erfassen ohne Netz folgt später.
-const CACHE = 'workbuddy-v1';
+const CACHE = 'workbuddy-v2';
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (event) => {
@@ -16,7 +16,9 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-    if (event.request.mode !== 'navigate') {
+    // Nur Seitenaufrufe (GET). Formulare gehen unberührt an den Server: Reicht der
+    // Service Worker eine Absendung mit Dateien weiter, verliert Safari auf dem iPhone die Dateien.
+    if (event.request.mode !== 'navigate' || event.request.method !== 'GET') {
         return;
     }
 

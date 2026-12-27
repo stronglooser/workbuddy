@@ -389,4 +389,10 @@ class TimesheetTest extends TestCase
         $this->post('/einstellungen/import', [])->assertSessionHasErrors('calendar');
         $this->assertStringContainsString('keine Datei angekommen', session('errors')->first('calendar'));
     }
+
+    public function test_the_service_worker_leaves_form_submissions_alone(): void
+    {
+        // Sonst kommen Uploads vom iPhone ohne Dateien an.
+        $this->assertStringContainsString("event.request.method !== 'GET'", file_get_contents(public_path('sw.js')));
+    }
 }
