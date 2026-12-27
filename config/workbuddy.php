@@ -56,9 +56,9 @@ return [
             'month_min_shifts' => 8,
             'month_max_shifts' => 11,
             'month_max_shifts_council' => 12,
-            // Feiertage: Gutschrift für alle, Zuschlag bei geleisteter 24-Stunden-Schicht.
+            // Feiertage: Gutschrift für alle. Ein Dienst am Feiertag zählt daneben normal, ohne weiteren Zuschlag.
             'holiday_credit_hours' => 16,
-            'holiday_worked_extra_hours' => 16,
+            'holiday_worked_extra_hours' => 0,
             // Letzter Wochentag, an dem ein gesetzlicher Feiertag zählt (5 = Freitag, 6 = Samstag, 7 = Sonntag).
             'holiday_last_weekday' => 6,
             // Bundesland für die gesetzlichen Feiertage (Kürzel wie NW), null: nur bundesweite Feiertage.
