@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
-# Holt den aktuellen Stand und baut die App neu. Als Benutzer "workbuddy" im Projektordner ausführen.
+# Baut den ausgecheckten Stand: Pakete, Oberfläche, Datenbank, Cache.
+# Als Benutzer "workbuddy" ausführen. Holt selbst nichts von GitHub.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-php artisan down --retry=15 || true
-trap 'php artisan up' EXIT
+export HOME="${HOME:-/var/www/workbuddy}"
+export COMPOSER_HOME="$HOME/.composer"
+export npm_config_cache="$HOME/.npm"
 
-git pull --ff-only
-composer install --no-dev --optimize-autoloader --no-interaction
-
-if command -v npm >/dev/null 2>&1; then
-    npm ci
-    npm run build
+if [ -f storage/framework/installed ]; then
+    php artisan down --retry=15 || true
+    trap 'php artisan up' EXIT
 fi
 
+composer install --no-dev --optimize-autoloader --no-interaction
+npm ci --no-audit --no-fund
+npm run build
 php artisan migrate --force
 php artisan optimize
+touch storage/framework/installed
