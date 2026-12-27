@@ -14,7 +14,7 @@
                 <button class="btn-quiet h-12! w-full" type="submit">Datei verwerfen</button>
             </form>
         @else
-            <form method="POST" action="{{ route('import.store') }}" enctype="multipart/form-data" class="card flex flex-col gap-3.5">
+            <form method="POST" action="{{ route('import.store') }}" enctype="multipart/form-data" class="card flex flex-col gap-3.5" data-busy="Wird gelesen …">
                 @csrf
                 <h2 class="text-lg">Datei wählen</h2>
                 <div>
@@ -23,6 +23,11 @@
                     @error('calendar') <p class="error">{{ $message }}</p> @enderror
                 </div>
                 <button class="btn" type="submit">Hochladen und ansehen</button>
+                <div class="busy-note" role="status" aria-live="polite" hidden>
+                    <div class="busy-bar" aria-hidden="true"><span></span></div>
+                    <p class="text-[15px] font-semibold">Die Datei wird hochgeladen und gelesen.</p>
+                    <p class="text-sm text-muted">Das dauert einen Moment. Bitte die Seite offen lassen, bis die Vorschau erscheint.</p>
+                </div>
                 <p class="text-sm text-muted">Es wird noch nichts gespeichert. Du siehst erst eine Vorschau und entscheidest, was übernommen wird.</p>
             </form>
 

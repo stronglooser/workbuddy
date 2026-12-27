@@ -629,4 +629,18 @@ class TimesheetTest extends TestCase
         $this->assertArrayNotHasKey('2026-03-02', $log->waysOut);
         $this->actingAs($user)->get('/fahrten?jahr=2026')->assertOk()->assertSee('Dienstreisen');
     }
+
+    public function test_the_upload_form_shows_that_it_is_working_without_taking_over_the_submit(): void
+    {
+        $this->actingAs($this->user())->get('/nachweise')->assertOk()
+            ->assertSee('data-busy=', false)
+            ->assertSee('busy-note', false)
+            ->assertSee('Bitte die Seite offen lassen');
+
+        // Das Formular wird weiter vom Browser selbst abgeschickt: kein fetch, kein Abfangen.
+        $script = file_get_contents(resource_path('js/app.js'));
+        $this->assertStringNotContainsString('fetch(', $script);
+        $this->assertStringNotContainsString('XMLHttpRequest', $script);
+        $this->assertStringNotContainsString('FormData', $script);
+    }
 }

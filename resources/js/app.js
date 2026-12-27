@@ -28,3 +28,52 @@ function countUp(element) {
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-count]').forEach(countUp);
 });
+
+// Formulare mit data-busy zeigen nach dem Absenden, dass gearbeitet wird, und
+// nehmen kein zweites Absenden an. Das Formular geht ganz normal an den Server:
+// Auf dem iPhone kommen Dateien nur so sicher an. Die Anzeige läuft deshalb
+// ohne Prozentwert und rein über CSS, damit sie auch weiterläuft, während der
+// Browser auf die Antwort wartet.
+function busyForms() {
+    document.querySelectorAll('form[data-busy]').forEach((form) => {
+        const button = form.querySelector('button[type=submit]');
+        const note = form.querySelector('.busy-note');
+        const label = button ? button.textContent : '';
+
+        form.addEventListener('submit', (event) => {
+            if (form.classList.contains('is-busy')) {
+                event.preventDefault();
+
+                return;
+            }
+
+            form.classList.add('is-busy');
+
+            if (button) {
+                button.textContent = form.dataset.busy;
+                button.setAttribute('aria-disabled', 'true');
+            }
+
+            if (note) {
+                note.hidden = false;
+                note.scrollIntoView({ block: 'nearest' });
+            }
+        });
+
+        // Kommt man mit „Zurück" auf die Seite, ist das Formular wieder frei.
+        window.addEventListener('pageshow', () => {
+            form.classList.remove('is-busy');
+
+            if (button) {
+                button.textContent = label;
+                button.removeAttribute('aria-disabled');
+            }
+
+            if (note) {
+                note.hidden = true;
+            }
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', busyForms);
