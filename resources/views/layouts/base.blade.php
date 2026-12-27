@@ -38,6 +38,9 @@
             apply();
             media.addEventListener('change', function () { apply(); tint(); });
             document.addEventListener('DOMContentLoaded', tint);
+            // Kommt die Seite beim Zurückgehen aus dem Seitenspeicher des Browsers, reagiert sie in der
+            // installierten App auf dem iPhone nicht mehr auf Antippen. Dann frisch laden.
+            window.addEventListener('pageshow', function (event) { if (event.persisted) window.location.reload(); });
             if ('serviceWorker' in navigator) {
                 window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js'); });
             }

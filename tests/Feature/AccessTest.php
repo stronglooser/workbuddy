@@ -27,6 +27,23 @@ class AccessTest extends TestCase
         }
     }
 
+    public function test_pages_stay_out_of_the_browser_cache(): void
+    {
+        // Sonst legt Safari die Seite beim Zurückwischen aus dem Seitenspeicher hin,
+        // und die installierte App reagiert auf dem iPhone nicht mehr auf Antippen.
+        $user = $this->user();
+
+        $this->get('/einstellungen')->assertHeader('Cache-Control', 'no-store, private');
+        $this->actingAs($user)->get('/einstellungen')
+            ->assertOk()
+            ->assertHeader('Cache-Control', 'no-store, private')
+            ->assertSee('event.persisted', false);
+
+        // Das Kalender-Abo ist eine Datei und bleibt, wie es ist.
+        $feed = $this->get("/kalender/{$user->calendar_token}.ics")->assertOk();
+        $this->assertStringNotContainsString('no-store', (string) $feed->headers->get('Cache-Control'));
+    }
+
     public function test_there_is_no_self_registration(): void
     {
         $this->get('/register')->assertNotFound();
