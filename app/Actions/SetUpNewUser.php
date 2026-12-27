@@ -2,13 +2,14 @@
 
 namespace App\Actions;
 
+use App\Models\DutyOption;
 use App\Models\ShiftType;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
 /**
- * Legt für einen neuen Benutzer die Vorbelegung an: Dienstarten und eine
- * Rotationsregel. Alles lässt sich danach in der App ändern.
+ * Legt für einen neuen Benutzer die Vorbelegung an: Dienstarten, Auswahllisten
+ * und eine Rotationsregel. Alles lässt sich danach in der App ändern.
  */
 final class SetUpNewUser
 {
@@ -36,6 +37,8 @@ final class SetUpNewUser
                 'archived_at' => ($type['archived'] ?? false) ? now() : null,
             ])->id;
         }
+
+        DutyOption::seedDefaults($user);
 
         $firstShiftDay ??= CarbonImmutable::today();
 

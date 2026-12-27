@@ -78,6 +78,11 @@ class User extends Authenticatable
         return $this->hasMany(Mission::class);
     }
 
+    public function dutyOptions(): HasMany
+    {
+        return $this->hasMany(DutyOption::class)->orderBy('sort')->orderBy('id');
+    }
+
     public function workRule(): HasOne
     {
         return $this->hasOne(WorkRule::class);

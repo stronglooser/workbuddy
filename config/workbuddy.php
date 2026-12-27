@@ -84,6 +84,17 @@ return [
             'carry_over_shifts' => 3,
         ],
 
+        /*
+        | Auswahllisten für die Einteilung am Dienst: Wache, Fahrzeug, Funktion, Übungsart.
+        | Übliche Begriffe als Start; jeder Benutzer pflegt seine Listen unter „Listen".
+        */
+        'duty_options' => [
+            'station' => ['Wache 1', 'Wache 2'],
+            'vehicle' => ['ELW', 'HLF', 'TLF', 'DLK', 'RW', 'GW', 'RTW'],
+            'role' => ['Zugführer', 'Gruppenführer', 'Maschinist', 'Angriffstrupp', 'Wassertrupp', 'Schlauchtrupp', 'Melder', 'Leitstelle'],
+            'exercise' => ['Einsatzübung', 'Atemschutzübung', 'Atemschutzstrecke', 'Objektbegehung', 'Fahrzeug- und Gerätekunde', 'Unterricht', 'Dienstsport'],
+        ],
+
         // Tage, die wie ein Feiertag gutgeschrieben werden, ohne gesetzlicher Feiertag zu sein.
         'special_days' => ['rosenmontag', 'heiligabend', 'silvester'],
     ],

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Models\DutyOption;
 use App\Models\Shift;
 use App\Models\User;
 use App\Regulations\Rulebook;
@@ -36,6 +37,26 @@ class ShiftCalendar extends Component
     public string $credited = '';
 
     public string $note = '';
+
+    /** Schlüssel des Dienstes, dessen Einteilung gerade eingetragen wird. */
+    public ?string $detailing = null;
+
+    public string $station = '';
+
+    public string $vehicle = '';
+
+    public string $role = '';
+
+    public string $remarks = '';
+
+    /** @var list<string> Namen der angehakten Übungen */
+    public array $exercises = [];
+
+    /** @var list<string> Namen der Übungen unter Atemschutz */
+    public array $underPa = [];
+
+    /** Stammt die Vorbelegung vom letzten Dienst? */
+    public bool $prefilled = false;
 
     public function mount(): void
     {
@@ -176,6 +197,102 @@ class ShiftCalendar extends Component
                 // Geänderter Regeldienst: ein eigener Datensatz ersetzt ihn an diesem Tag.
                 $this->user()->shifts()->create($values + ['origin' => Shift::ORIGIN_RULE]);
             }
+        }
+
+        $this->resetForm();
+    }
+
+    /** Einteilung eintragen: Wache, Fahrzeug, Funktion, Besonderheiten und Übungen dieses Dienstes. */
+    public function startDetails(string $key): void
+    {
+        $shift = $this->find($key);
+
+        if (! $shift || ! $shift->isActive()) {
+            return;
+        }
+
+        $this->resetForm();
+        $this->detailing = $key;
+        $record = $shift->record;
+
+        if ($record?->hasDetails()) {
+            $this->station = (string) $record->station;
+            $this->vehicle = (string) $record->vehicle;
+            $this->role = (string) $record->role;
+            $this->remarks = (string) $record->remarks;
+            $this->exercises = array_column($record->exerciseList(), 'name');
+            $this->underPa = array_column(array_filter($record->exerciseList(), fn (array $exercise) => $exercise['pa']), 'name');
+
+            return;
+        }
+
+        // Meist bleibt die Einteilung von Dienst zu Dienst gleich: der letzte Dienst davor gibt sie vor.
+        $last = $this->user()->shifts()
+            ->whereDate('date', '<', $shift->date->format('Y-m-d'))
+            ->where('status', '!=', Shift::STATUS_CANCELLED)
+            ->where(fn ($query) => $query->whereNotNull('station')->orWhereNotNull('vehicle')->orWhereNotNull('role'))
+            ->orderByDesc('date')
+            ->first();
+
+        if ($last) {
+            $this->station = (string) $last->station;
+            $this->vehicle = (string) $last->vehicle;
+            $this->role = (string) $last->role;
+            $this->prefilled = true;
+        }
+    }
+
+    public function saveDetails(): void
+    {
+        $shift = $this->detailing ? $this->find($this->detailing) : null;
+
+        if (! $shift || ! $shift->isActive()) {
+            $this->resetForm();
+
+            return;
+        }
+
+        $this->validate([
+            'station' => ['nullable', 'string', 'max:60'],
+            'vehicle' => ['nullable', 'string', 'max:60'],
+            'role' => ['nullable', 'string', 'max:60'],
+            'remarks' => ['nullable', 'string', 'max:500'],
+            'exercises' => ['array', 'max:30'],
+            'exercises.*' => ['string', 'max:60'],
+            'underPa' => ['array', 'max:30'],
+            'underPa.*' => ['string', 'max:60'],
+        ], [], [
+            'station' => 'Wache',
+            'vehicle' => 'Fahrzeug',
+            'role' => 'Funktion',
+            'remarks' => 'Besonderheiten',
+            'exercises' => 'Übungen',
+        ]);
+
+        // Ein Haken bei „unter PA" zählt die Übung mit, auch ohne eigenen Haken.
+        $names = array_values(array_unique(array_filter(array_map('trim', [...$this->exercises, ...$this->underPa]))));
+        $exercises = array_map(fn (string $name) => ['name' => $name, 'pa' => in_array($name, $this->underPa, true)], $names);
+
+        $values = [
+            'station' => trim($this->station) ?: null,
+            'vehicle' => trim($this->vehicle) ?: null,
+            'role' => trim($this->role) ?: null,
+            'remarks' => trim($this->remarks) ?: null,
+            'exercises' => $exercises ?: null,
+        ];
+
+        if ($shift->record) {
+            $shift->record->update($values);
+        } elseif (array_filter($values)) {
+            // Regeldienst ohne Datensatz: Mit der Einteilung bekommt der Tag einen eigenen.
+            $this->user()->shifts()->create($values + [
+                'shift_type_id' => $shift->type->id,
+                'date' => $shift->date,
+                'starts_at' => $shift->startsAt,
+                'ends_at' => $shift->endsAt,
+                'credited_minutes' => $shift->credited(),
+                'origin' => Shift::ORIGIN_RULE,
+            ]);
         }
 
         $this->resetForm();
@@ -330,6 +447,7 @@ class ShiftCalendar extends Component
             'selectedDay' => $this->selected ? $schedule->day(CarbonImmutable::parse($this->selected)) : null,
             'upcoming' => $schedule->upcoming($now, 5),
             'types' => $this->user()->shiftTypes()->active()->get(),
+            'lists' => $this->detailing !== null ? DutyOption::listsFor($this->user()) : [],
         ]);
     }
 
@@ -359,7 +477,7 @@ class ShiftCalendar extends Component
 
     private function resetForm(): void
     {
-        $this->reset('editing', 'typeId', 'start', 'hours', 'credited', 'note');
+        $this->reset('editing', 'typeId', 'start', 'hours', 'credited', 'note', 'detailing', 'station', 'vehicle', 'role', 'remarks', 'exercises', 'underPa', 'prefilled');
         $this->resetValidation();
     }
 
