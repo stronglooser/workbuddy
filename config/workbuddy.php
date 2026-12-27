@@ -149,6 +149,8 @@ return [
         'day_duty_break_minutes' => 45,
         // Kürzel der Spalte „TAZP" => Schlüssel der Dienstart, die beim Übernehmen angelegt wird.
         'plan_types' => ['W24' => '24h', 'WS24' => 'split', 'WTAG' => 'tag', 'WVPA' => 'verfueger_frei'],
+        // Steht an einem solchen Tag „anwesend“, wurde der Dienst angetreten: Dienstart laut Kürzel => Dienstart des angetretenen Dienstes.
+        'called_types' => ['verfueger_frei' => 'verfueger'],
         // Kürzel, bei denen ein ganzer 24-Stunden-Dienst geplant war: Dafür gelten Schichtwert und Gleitzeitregel.
         'full_shift_plans' => ['W24'],
         // Anwesenheit vor dieser Uhrzeit zählt beim 24-Stunden-Dienst nicht mit.
