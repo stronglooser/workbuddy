@@ -48,10 +48,17 @@ return [
             // Urlaub in Schichten, kleinster Block in Schichten.
             'vacation_shifts' => 14,
             'vacation_block_min_shifts' => 3,
+            // Ein Urlaubsblock im Jahr muss mindestens so viele Kalendertage lang sein.
+            'vacation_long_block_days' => 14,
             // Blockierungstage (BU) im Jahr und höchstens am Stück.
             'bu_days' => 18,
             'bu_days_in_row' => 3,
             'lock_days' => 3,
+            // Freiwünsche je Monat in Schichten; Freiwunsch 2 ist ein Durchschnitt und hängt von der Ampel ab.
+            'free_wish_1_shifts' => 2,
+            'free_wish_2_shifts' => 3,
+            // Abgabe der Freiwünsche: zum Ersten, so viele Monate vor dem Planungsmonat.
+            'wish_months_ahead' => 1,
             // Schichten je Kalendermonat: mindestens, höchstens, höchstens mit Zustimmung des Betriebsrats.
             'month_min_shifts' => 8,
             'month_max_shifts' => 11,

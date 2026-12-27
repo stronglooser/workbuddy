@@ -135,6 +135,18 @@
                 <span class="ml-auto text-[15px] text-muted">einfach erklärt</span>
                 @include('partials.chevron')
             </a>
+            <a href="{{ route('wishes.index') }}" class="row">
+                <span class="text-[15px] font-semibold">Freiwünsche {{ $wishMonth->first->isoFormat('MMMM') }}</span>
+                <span class="ml-auto text-[15px] text-muted">
+                    bis {{ $wishMonth->deadline()->isoFormat('D.M.') }} · {{ $wishMonth->wishes->count() }} {{ $wishMonth->wishes->count() === 1 ? 'Wunsch' : 'Wünsche' }}
+                </span>
+                @include('partials.chevron')
+            </a>
+            <a href="{{ route('vacation.index') }}" class="row">
+                <span class="text-[15px] font-semibold">Urlaubsplaner</span>
+                <span class="ml-auto text-[15px] text-muted">Urlaub und BU-Tage</span>
+                @include('partials.chevron')
+            </a>
             <a href="{{ route('absences.index') }}" class="row">
                 <span class="text-[15px] font-semibold">Abwesenheiten</span>
                 <span class="ml-auto text-[15px] text-muted">

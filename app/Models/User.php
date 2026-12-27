@@ -58,6 +58,11 @@ class User extends Authenticatable
         return $this->hasMany(Absence::class);
     }
 
+    public function freeWishes(): HasMany
+    {
+        return $this->hasMany(FreeWish::class);
+    }
+
     public function planExceptions(): HasMany
     {
         return $this->hasMany(PlanException::class);

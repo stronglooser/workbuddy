@@ -315,6 +315,11 @@ class ShiftCalendar extends Component
             'planDuty' => $selectedDate ? $schedule->ruleShiftOn($selectedDate) !== null : false,
             'planException' => $selectedDate ? $schedule->exceptionOn($selectedDate) !== null : false,
             'holidays' => $holidays,
+            'wishes' => $this->user()->freeWishes()
+                ->whereDate('date', '>=', $first->format('Y-m-d'))
+                ->whereDate('date', '<=', $last->format('Y-m-d'))
+                ->get()
+                ->keyBy(fn ($wish) => $wish->date->format('Y-m-d')),
             'holidayMinutes' => $rules->minutes('holiday_credit_hours'),
             'first' => $first,
             'today' => $now->startOfDay(),

@@ -57,14 +57,28 @@
             'Feiertage sind nicht automatisch dienstfrei. Willst du an einem Feiertag frei haben, an dem du Dienst hättest, brauchst du dafür eine Urlaubsschicht.',
             'Der Jahresurlaub wird komplett verplant. Verbindlich ist der Plan erst mit Zustimmung des Betriebsrats, danach bekommst du ihn in Textform.',
             'Wer zuerst zum Zug kommt, wenn sich Wünsche überschneiden: erst zählt die Zahl der eingebrachten Urlaubsschichten, dann die der BU-Tage, dann die Absprache untereinander.',
-        ], 'Bei einem Urlaub zählt die App die Schichten deiner Rotationsregel (dein Jahresplan) im Zeitraum und bucht sie aufs Konto. Stimmt die Zahl nicht, trägst du sie selbst ein. Die App warnt bei zu kleinen Blöcken, bei einem Dienst am Vortag und wenn der Urlaub aufgebraucht ist.', '4.3, 6.2, Anlage Urlaub'],
+        ], 'Bei einem Urlaub zählt die App die Schichten deiner Rotationsregel (dein Jahresplan) im Zeitraum und bucht sie aufs Konto. Stimmt die Zahl nicht, trägst du sie selbst ein. Die App warnt bei zu kleinen Blöcken, bei einem Dienst am Vortag und wenn der Urlaub aufgebraucht ist. Der Urlaubsplaner sucht die Fenster, in denen deine Schichten die meisten freien Tage bringen.', '4.3, 6.2, Anlage Urlaub'],
+
+        ['herausholen', 'Das Beste herausholen', 'Wie du aus Urlaub, BU-Tagen und Wünschen möglichst viel freie Zeit machst.', [
+            "Beantrage den Urlaub immer über die ganze freie Strecke: vom zweiten Tag nach deinem letzten Plandienst bis zum Tag vor dem nächsten. Gezahlt werden nur die Planschichten dazwischen, aber nur im beantragten Zeitraum bist du sicher nicht verplanbar.",
+            'Nimm ganze Dienstpaare. Im Schema Dienst, Ruhe, Dienst, drei Tage Ruhe bringen vier Schichten (zwei Paare) 14 Urlaubstage, drei Schichten 10.',
+            "Der Pflichtblock von {$t('vacation_long_block_days')} Tagen kostet so nur vier Schichten.",
+            'Ein BU-Tag lohnt sich auf einer Planschicht direkt vor oder nach dem Urlaub: Er hält die Tage bis zum nächsten Plandienst mit frei. BU-Tage auf Tagen, die ohnehin frei sind, sichern diese Tage nur ab.',
+            'Jede Planschicht, die auf einen BU-Tag fällt, kostet einen Freiwunsch 1 in dem Monat und bringt keine Stunden. Die leistest du an anderen Tagen.',
+            'Reicht der Urlaub über einen Monatswechsel, gehen BU-Tage davor und danach.',
+            'Bei Überschneidungen zählt zuerst die Zahl der eingebrachten Urlaubsschichten, dann die der BU-Tage. Für begehrte Zeiten wie Ferien also den großen Block mit BU-Tagen einreichen.',
+            'Sperrtage kosten keinen Freiwunsch. Gib sie schon mit der Jahresplanung an und nimm den einen, der auf einen Feiertagsblock darf, für den wichtigsten Tag.',
+            'Freiwünsche zählen nur schriftlich und nur bis zur Frist. Ein freies Wochenende gibt es nur auf Wunsch.',
+            'Ein gut gefülltes Jahreskonto hilft doppelt: In der Grün-Phase darfst du eine Schicht einseitig abgeben, und bei zu vielen Wünschen für Weihnachten, Silvester oder Karneval entscheidet der Kontostand.',
+            'Bis 30. November in Textform melden, wenn Plus oder Minus bis zu drei Schichten ins Folgejahr mit sollen.',
+        ], 'Der Urlaubsplaner rechnet die Fenster aus deinem Jahresplan und trägt sie als geplant ein. Unter Freiwünsche planst du die Monate vor und siehst deine Quote.', '4.3, 6.2, 6.3, 6.5, Anlagen Urlaub und Freiwünsche'],
 
         ['bu', 'BU-Tage (Blockierungstage)', "Bis zu {$t('bu_days')} Kalendertage im Jahr, an denen du rund um deinen Urlaub nicht verplant wirst.", [
             'BU-Tage hängen immer direkt an einem Urlaub.',
             "Je Kalendermonat höchstens {$t('bu_days_in_row')} Tage am Stück, vor oder nach dem Urlaub. Geht der Urlaub über mehrere Monate, auch davor und danach.",
-            'BU-Tage bringen keine Stunden. Sie werden mit den Freiwünschen 1 verrechnet: zwei BU-Tage in Folge kosten einen Freiwunsch 1, drei kosten zwei.',
+            'BU-Tage bringen keine Stunden. Schichten, die dadurch ausfallen, werden mit den Freiwünschen 1 verrechnet. Die Beispiele der Vereinbarung: zwei BU-Tage in Folge kosten einen Freiwunsch 1, drei kosten zwei.',
             'Du gibst sie einmal im Jahr zusammen mit der Urlaubsplanung ab. Eine Garantie gibt es nicht.',
-        ], 'BU-Tage trägst du als Abwesenheit ein. Das Stundenkonto zählt mit und meldet, wenn einer nicht an einem Urlaub hängt oder es zu viele werden.', 'Anlage Urlaub'],
+        ], 'Der Urlaubsplaner schlägt BU-Tage passend zum Urlaub vor und zeigt, wie viele Planschichten darauf fallen. Das Stundenkonto zählt mit und meldet, wenn einer nicht an einem Urlaub hängt oder es zu viele werden.', 'Anlage Urlaub'],
 
         ['feiertage', 'Feiertage', "Für jeden Wochenfeiertag bekommst du {$t('holiday_credit_hours')} Stunden gutgeschrieben, egal ob du Dienst hast.", [
             'Das gilt auch für Heiligabend, Silvester und Rosenmontag.',
@@ -81,9 +95,9 @@
         ['sperrtage', 'Sperrtage und Freiwünsche', "Du hast {$t('lock_days')} Sperrtage im Jahr: freie Tage, die du fest einplanst.", [
             'Ein Sperrtag wird berücksichtigt, wenn kein zwingender betrieblicher Grund dagegen spricht. Er ist für dich bindend: Wirst du krank oder kannst ihn nicht nehmen, gibt es keinen Ersatz.',
             'Nur einer deiner Sperrtage darf auf einen dieser Tage fallen: Silvester und Neujahr, Heiligabend und die Weihnachtstage, Karneval (Weiberfastnacht bis Aschermittwoch), Christi Himmelfahrt, 30. April und 1. Mai, Pfingsten (Samstag bis Montag), Ostern (Karfreitag bis Ostermontag).',
-            'Freiwunsch 1: bis zu 2 Schichten. Freiwunsch 2: im Schnitt 3 Schichten, abhängig von der Ampel. Für andere Gruppen und Führungsdienste gelten andere Mengen.',
+            "Freiwunsch 1: bis zu {$t('free_wish_1_shifts')} Schichten. Freiwunsch 2: im Schnitt {$t('free_wish_2_shifts')} Schichten, abhängig von der Ampel. Für andere Gruppen und Führungsdienste gelten andere Mengen.",
             'Möchtest du im nächsten Monat ein freies Wochenende, musst du es rechtzeitig als Freiwunsch abgeben. Sonst gilt: kein Wunsch.',
-        ], 'Sperrtage trägst du als Abwesenheit ein, das Stundenkonto zählt sie. Die Menge stellst du in den Regelwerten ein.', 'Anlage Freiwünsche'],
+        ], 'Sperrtage trägst du als Abwesenheit ein, das Stundenkonto zählt sie. Freiwünsche planst du je Monat vor, mit Frist, Stand und Auswertung. Die Mengen stellst du in den Regelwerten ein.', 'Anlage Freiwünsche'],
 
         ['planung', 'Dienstplanung', "Geplant werden {$t('month_min_shifts')} bis {$t('month_max_shifts')} Schichten im Monat, mit Zustimmung des Betriebsrats bis {$t('month_max_shifts_council')}.", [
             'Geplant wird in drei Stufen: langfristig (Jahr), mittelfristig (Monat) und kurzfristig (Tag).',
