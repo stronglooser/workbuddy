@@ -86,10 +86,14 @@ SQL
     set_env DB_USERNAME "$NAME"
     set_env DB_PASSWORD "$DB_PASSWORD"
     echo "SESSION_SECURE_COOKIE=true" >> "$APP_DIR/.env"
-    (cd "$APP_DIR" && as_app composer install --no-dev --optimize-autoloader --no-interaction --quiet)
-    (cd "$APP_DIR" && as_app php artisan key:generate --force)
 else
     echo "Einstellungen (.env) sind schon da, Datenbank und .env bleiben unverändert."
+fi
+
+# Auch nach einem abgebrochenen ersten Lauf: Pakete holen und den Schlüssel erzeugen, falls er fehlt.
+(cd "$APP_DIR" && as_app composer install --no-dev --optimize-autoloader --no-interaction --quiet)
+if ! grep -q '^APP_KEY=base64:' "$APP_DIR/.env"; then
+    (cd "$APP_DIR" && as_app php artisan key:generate --force)
 fi
 
 say "5/8 App bauen"
@@ -98,20 +102,34 @@ chmod -R g+rX,o-rwx "$APP_DIR"
 chmod 600 "$APP_DIR/.env"
 
 say "6/8 PHP-FPM-Pool"
+POOL_NEW=no
 if [ ! -f "$POOL_FILE" ]; then
     cp "$APP_DIR/deploy/php-fpm-workbuddy.conf" "$POOL_FILE"
+    POOL_NEW=yes
 fi
-"php-fpm$PHP_VERSION" -t
+if ! "php-fpm$PHP_VERSION" -t; then
+    echo "PHP-FPM meldet einen Fehler."
+    if [ "$POOL_NEW" = yes ]; then
+        echo "Der neue Pool wird wieder entfernt, firenet und Kramerei laufen unverändert weiter."
+        rm -f "$POOL_FILE"
+    fi
+    exit 1
+fi
 systemctl reload "php$PHP_VERSION-fpm"
 
 say "7/8 nginx"
+NGINX_NEW=no
 if [ ! -f "$NGINX_FILE" ]; then
     cp "$APP_DIR/deploy/nginx-workbuddy.conf" "$NGINX_FILE"
     ln -s "$NGINX_FILE" "/etc/nginx/sites-enabled/$NAME"
+    NGINX_NEW=yes
 fi
 if ! nginx -t; then
-    echo "nginx meldet einen Fehler. Der neue Host wird wieder entfernt, firenet und Kramerei laufen unverändert weiter."
-    rm -f "/etc/nginx/sites-enabled/$NAME" "$NGINX_FILE"
+    echo "nginx meldet einen Fehler."
+    if [ "$NGINX_NEW" = yes ]; then
+        echo "Der neue Host wird wieder entfernt, firenet und Kramerei laufen unverändert weiter."
+        rm -f "/etc/nginx/sites-enabled/$NAME" "$NGINX_FILE"
+    fi
     exit 1
 fi
 systemctl reload nginx
@@ -146,4 +164,4 @@ systemctl enable --now $NAME-abholen.timer
 
 say "Fertig"
 echo "Prüfen:        curl -sI https://$HOST/anmelden | head -1"
-echo "Konto anlegen: cd $APP_DIR && sudo -u $NAME php artisan workbuddy:benutzer"
+echo "Konto anlegen: sudo -u $NAME -H bash -c 'cd $APP_DIR && php artisan workbuddy:benutzer'"
