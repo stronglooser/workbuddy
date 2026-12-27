@@ -279,7 +279,7 @@
                 <p class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-sm text-muted">
                     <span>Jahresplan: {{ $planDuty ? 'Diensttag' : 'kein Diensttag' }}{{ $planException ? ', abweichend vom Muster' : '' }}</span>
                     <button type="button" class="ml-auto cursor-pointer font-semibold text-fg underline" wire:click="setPlanDay({{ $planDuty ? 'false' : 'true' }})">
-                        {{ $planDuty ? 'Laut Plan kein Dienst' : 'Laut Plan Diensttag' }}
+                        {{ $planDuty ? 'Aus Jahresplan nehmen' : 'In Jahresplan aufnehmen' }}
                     </button>
                 </p>
             @endif
