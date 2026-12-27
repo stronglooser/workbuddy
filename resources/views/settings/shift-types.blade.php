@@ -12,7 +12,7 @@
                     <span class="flex size-11 flex-none items-center justify-center rounded-[14px] bg-brand text-sm font-extrabold text-on-brand">{{ $type->short }}</span>
                     <span class="flex min-w-0 flex-col gap-px">
                         <span class="truncate text-[15px] font-bold">{{ $type->name }}</span>
-                        <span class="text-sm text-muted">ab {{ $type->starts_at }} · {{ $type->durationLabel() }}, davon {{ \App\Models\ShiftType::formatDuration($type->credited_minutes) }}</span>
+                        <span class="text-sm text-muted">ab {{ $type->starts_at }} · {{ $type->durationLabel() }}, davon {{ \App\Models\ShiftType::formatDuration($type->credited_minutes) }}@if ($type->account === 'freiwillig') · Freiwilligenkonto @endif</span>
                     </span>
                     <a class="btn-quiet ml-auto" href="{{ route('shift-types.index', ['bearbeiten' => $type->id]) }}#formular">Ändern</a>
                 </div>
@@ -55,6 +55,16 @@
                        value="{{ old('credited_hours', $editing ? $editing->credited_minutes / 60 : 16) }}">
                 <p class="mt-1.5 text-sm text-muted">Zum Beispiel 24 Stunden Anwesenheit, von denen 16 als Arbeitszeit zählen.</p>
                 @error('credited_hours') <p class="error">{{ $message }}</p> @enderror
+            </div>
+            <div>
+                <label class="label" for="account">Gebucht auf</label>
+                <select class="field" id="account" name="account">
+                    @foreach (\App\Models\ShiftType::ACCOUNTS as $key => $label)
+                        <option value="{{ $key }}" @selected(old('account', $editing?->account ?? 'jahr') === $key)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <p class="mt-1.5 text-sm text-muted">Freiwilligendienste laufen auf ein eigenes Konto und zählen nicht zum Jahressoll. <a class="underline" href="{{ route('rules.show') }}#dienstarten">Mehr dazu</a></p>
+                @error('account') <p class="error">{{ $message }}</p> @enderror
             </div>
             <div class="flex gap-2">
                 <button class="btn flex-1" type="submit">Speichern</button>

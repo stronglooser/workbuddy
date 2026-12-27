@@ -41,11 +41,12 @@
                         .($day->hasActiveShift() ? ', Dienst' : '')
                         .($day->absence ? ', '.$day->absence->label() : '')
                         .($day->isPossible() ? ', möglicher Dienst' : '')
-                        .($cancelledOnly ? ', Dienst entfällt' : '');
+                        .($cancelledOnly ? ', Dienst entfällt' : '')
+                        .(isset($holidays[$key]) ? ', '.$holidays[$key]->name : '');
                 @endphp
                 <button type="button" wire:click="selectDay('{{ $key }}')" wire:key="day-{{ $key }}"
                         aria-label="{{ $label }}" @if ($selected === $key) aria-pressed="true" @endif
-                        class="day cursor-pointer {{ $classes }} {{ $day->date->equalTo($today) ? 'day-today' : '' }} {{ $selected === $key ? 'day-selected' : '' }} {{ $day->hasManualShift() ? 'day-extra' : '' }}">
+                        class="day cursor-pointer {{ $classes }} {{ $day->date->equalTo($today) ? 'day-today' : '' }} {{ $selected === $key ? 'day-selected' : '' }} {{ $day->hasManualShift() ? 'day-extra' : '' }} {{ isset($holidays[$key]) ? 'day-holiday' : '' }}">
                     {{ $day->date->day }}
                 </button>
             @endforeach
@@ -59,8 +60,13 @@
             <span class="inline-flex items-center gap-1.5"><span class="size-3.5 rounded-full" style="background: var(--wb-today-bg); border: 2px solid var(--wb-today-line)"></span>Heute</span>
             <span class="inline-flex items-center gap-1.5"><span class="size-3.5 rounded-full bg-soft"></span>Abwesend</span>
             <span class="inline-flex items-center gap-1.5"><span class="size-3.5 rounded-full border-2 border-dashed border-fg"></span>Lehrgang</span>
+            <span class="inline-flex items-center gap-1.5"><span class="h-[3px] w-3.5 rounded-full bg-danger"></span>Feiertag</span>
         </div>
     </section>
+
+    @if ($provisional)
+        <p class="mx-1 text-sm text-muted">Vorläufig: Die möglichen Dienste dieses Monats sind nur aus dem Muster gerechnet und noch nicht mit dem Jahresplan abgeglichen. <a class="font-semibold underline" href="{{ route('rotation.index') }}">Stand ändern</a></p>
+    @endif
 
     @if (! $first->isSameMonth($today))
         <button type="button" wire:click="goToToday" class="btn-quiet self-start">Zu heute</button>
@@ -74,6 +80,13 @@
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg>
                 </button>
             </div>
+
+            @if ($holiday = $holidays[$selected] ?? null)
+                <p class="flex flex-wrap items-center gap-2 text-[15px]">
+                    <span class="chip bg-soft">{{ $holiday->name }}</span>
+                    <a class="text-muted underline" href="{{ route('rules.show') }}#feiertage">{{ $holiday->credited ? ShiftType::formatDuration($holidayMinutes).' Gutschrift auf dem Jahreskonto' : 'ohne Gutschrift, kein Wochenfeiertag' }}</a>
+                </p>
+            @endif
 
             @if ($selectedDay->absence)
                 <p class="flex items-center gap-2 text-[15px]">
@@ -164,6 +177,12 @@
                 </form>
             @else
                 <button type="button" class="{{ collect($selectedDay->shifts)->contains(fn ($s) => $s->isPossible()) ? 'btn-quiet' : 'btn' }}" wire:click="startAdd">Anderen Dienst eintragen</button>
+                <p class="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-line pt-3 text-sm text-muted">
+                    <span>Jahresplan: {{ $planDuty ? 'Diensttag' : 'kein Diensttag' }}{{ $planException ? ', abweichend vom Muster' : '' }}</span>
+                    <button type="button" class="ml-auto cursor-pointer font-semibold text-fg underline" wire:click="setPlanDay({{ $planDuty ? 'false' : 'true' }})">
+                        {{ $planDuty ? 'Laut Plan kein Dienst' : 'Laut Plan Diensttag' }}
+                    </button>
+                </p>
             @endif
         </section>
     @endif

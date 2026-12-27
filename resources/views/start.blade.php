@@ -109,7 +109,32 @@
             <span class="text-sm text-muted">{{ $monthDone }} von {{ $monthCount }} vorbei · Jahr {{ $today->year }}: {{ $yearCount }} Dienste, {{ ShiftType::formatDuration($yearMinutes) }} angerechnet</span>
         </section>
 
+        @php
+            $accountBooked = $account->done() + $account->planned();
+            $accountShare = $account->target() > 0 ? max(0, min(100, round($accountBooked / $account->target() * 100))) : 0;
+            $accountOpen = $account->inShifts(abs($account->remaining()));
+            $accountOpenText = rtrim(rtrim(number_format($accountOpen, 1, ',', '.'), '0'), ',').' '.($accountOpen == 1 ? 'Schicht' : 'Schichten');
+        @endphp
+        <a href="{{ route('account.index') }}" class="card flex flex-col gap-3" aria-label="Stundenkonto {{ $today->year }}">
+            <div class="flex items-end justify-between gap-3">
+                <div class="flex flex-col gap-1">
+                    <span class="text-sm text-muted">Jahreskonto {{ $today->year }}</span>
+                    <span class="text-2xl leading-none font-extrabold tracking-tight tabular-nums">{{ ShiftType::formatDuration($accountBooked) }} <span class="text-base font-semibold text-muted">von {{ ShiftType::formatDuration($account->target()) }}</span></span>
+                </div>
+                <span class="flex">@include('partials.chevron')</span>
+            </div>
+            <div class="flex h-2 rounded bg-soft" aria-hidden="true">
+                <span class="bar-fill rounded bg-brand" style="width: {{ $accountShare }}%"></span>
+            </div>
+            <span class="text-sm text-muted">{{ $account->remaining() >= 0 ? 'Noch offen: '.$accountOpenText : $accountOpenText.' über dem Soll' }} · Urlaub {{ $account->vacationUsed() }} von {{ $account->rules->int('vacation_shifts') }}</span>
+        </a>
+
         <section class="list">
+            <a href="{{ route('rules.show') }}" class="row">
+                <span class="text-[15px] font-semibold">Spielregeln</span>
+                <span class="ml-auto text-[15px] text-muted">einfach erklärt</span>
+                @include('partials.chevron')
+            </a>
             <a href="{{ route('absences.index') }}" class="row">
                 <span class="text-[15px] font-semibold">Abwesenheiten</span>
                 <span class="ml-auto text-[15px] text-muted">

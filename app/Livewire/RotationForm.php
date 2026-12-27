@@ -21,6 +21,8 @@ class RotationForm extends Component
 
     public string $referenceDate = '';
 
+    public string $verifiedUntil = '';
+
     public bool $confirmRequired = true;
 
     /** @var list<string> Dienstart-ID oder "" für frei, ein Eintrag je Tag */
@@ -36,6 +38,7 @@ class RotationForm extends Component
             $this->validFrom = $rule->valid_from->format('Y-m-d');
             $this->validUntil = $rule->valid_until?->format('Y-m-d') ?? '';
             $this->referenceDate = $rule->reference_date->format('Y-m-d');
+            $this->verifiedUntil = $rule->verified_until?->format('Y-m-d') ?? '';
             $this->confirmRequired = $rule->confirm_required;
             $this->pattern = array_map(fn ($id) => $id === null ? '' : (string) $id, $rule->pattern);
         } else {
@@ -67,6 +70,7 @@ class RotationForm extends Component
             'validFrom' => ['required', 'date_format:Y-m-d'],
             'validUntil' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:validFrom'],
             'referenceDate' => ['required', 'date_format:Y-m-d'],
+            'verifiedUntil' => ['nullable', 'date_format:Y-m-d'],
             'pattern' => ['required', 'array', 'min:1', 'max:56'],
             'pattern.*' => ['nullable', 'in:'.implode(',', $typeIds)],
         ], [], [
@@ -74,6 +78,7 @@ class RotationForm extends Component
             'validFrom' => 'Gültig ab',
             'validUntil' => 'Gültig bis',
             'referenceDate' => 'Erster Tag des Musters',
+            'verifiedUntil' => 'Abgeglichen bis',
             'pattern' => 'Muster',
             'pattern.*' => 'Dienstart',
         ]);
@@ -83,6 +88,7 @@ class RotationForm extends Component
             'valid_from' => $this->validFrom,
             'valid_until' => $this->validUntil ?: null,
             'reference_date' => $this->referenceDate,
+            'verified_until' => $this->verifiedUntil ?: null,
             'confirm_required' => $this->confirmRequired,
             'pattern' => array_map(fn ($id) => $id === '' || $id === null ? null : (int) $id, array_values($this->pattern)),
         ];

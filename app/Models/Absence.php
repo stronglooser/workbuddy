@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['type', 'starts_on', 'ends_on', 'overnight', 'note'])]
+#[Fillable(['type', 'starts_on', 'ends_on', 'overnight', 'units', 'note'])]
 class Absence extends Model
 {
     public const TYPES = [
@@ -15,8 +15,12 @@ class Absence extends Model
         'bu' => 'BU-Tag',
         'krank' => 'Krank',
         'fortbildung' => 'Lehrgang',
+        'sperrtag' => 'Sperrtag',
         'freischicht' => 'Freischicht',
     ];
+
+    /** Arten, bei denen die Schichten des Dienstplans zählen. */
+    public const SHIFT_BASED = ['urlaub', 'krank'];
 
     protected function casts(): array
     {
@@ -24,6 +28,7 @@ class Absence extends Model
             'starts_on' => 'immutable_date',
             'ends_on' => 'immutable_date',
             'overnight' => 'boolean',
+            'units' => 'integer',
         ];
     }
 
@@ -37,6 +42,23 @@ class Absence extends Model
         $label = self::TYPES[$this->type] ?? $this->type;
 
         return $this->overnight ? $label.' mit Übernachtung' : $label;
+    }
+
+    /** Urlaub und Krankheit zählen in Schichten nach Dienstplan. */
+    public function countsShifts(): bool
+    {
+        return in_array($this->type, self::SHIFT_BASED, true);
+    }
+
+    /** Ein Lehrgang zählt je Lehrgangstag wie ein Tagesdienst. */
+    public function countsDays(): bool
+    {
+        return $this->type === 'fortbildung';
+    }
+
+    public function calendarDays(): int
+    {
+        return (int) round($this->starts_on->diffInDays($this->ends_on)) + 1;
     }
 
     public function covers(CarbonImmutable $date): bool

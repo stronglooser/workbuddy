@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Account\YearAccount;
 use App\Schedule\Schedule;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -30,6 +31,7 @@ class StartController extends Controller
             'monthMinutes' => array_sum(array_map(fn ($shift) => $shift->credited(), $monthShifts)),
             'yearCount' => count($yearShifts),
             'yearMinutes' => array_sum(array_map(fn ($shift) => $shift->credited(), $yearShifts)),
+            'account' => YearAccount::for($user, $today->year, $today),
             'nextAbsence' => $user->absences()->whereDate('ends_on', '>=', $today->format('Y-m-d'))->orderBy('starts_on')->first(),
         ]);
     }

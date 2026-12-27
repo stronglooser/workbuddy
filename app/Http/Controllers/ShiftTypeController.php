@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\ShiftType;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ShiftTypeController extends Controller
@@ -55,14 +57,17 @@ class ShiftTypeController extends Controller
             'starts_at' => ['required', 'date_format:H:i'],
             'duration_hours' => ['required', 'numeric', 'min:0.25', 'max:72'],
             'credited_hours' => ['required', 'numeric', 'min:0', 'max:72'],
+            'account' => ['sometimes', Rule::in(array_keys(ShiftType::ACCOUNTS))],
         ], [], [
             'name' => 'Name',
             'short' => 'Kürzel',
             'starts_at' => 'Beginn',
             'duration_hours' => 'Dauer',
             'credited_hours' => 'Angerechnet',
+            'account' => 'Konto',
         ]);
 
+        $data['account'] ??= ShiftType::ACCOUNT_YEAR;
         $data['duration_minutes'] = (int) round(((float) $data['duration_hours']) * 60);
         $data['credited_minutes'] = (int) round(((float) $data['credited_hours']) * 60);
         unset($data['duration_hours'], $data['credited_hours']);
