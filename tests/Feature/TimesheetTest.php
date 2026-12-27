@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Account\CommuteLog;
 use App\Actions\SetUpNewUser;
 use App\Models\Absence;
 use App\Models\Shift;
@@ -577,5 +578,55 @@ class TimesheetTest extends TestCase
             $this->assertSame(sprintf('2026-02-%02d 08:38', $day), $shift->starts_at->format('Y-m-d H:i'));
             $this->assertSame(sprintf('2026-02-%02d 07:00', $day + 1), $shift->ends_at->format('Y-m-d H:i'));
         }
+    }
+
+    public function test_business_trips_become_day_duties_and_unknown_labels_let_the_user_choose(): void
+    {
+        $user = $this->user();
+        $statement = $this->statement(TimesheetPdf::make('2026-03-01', '2026-03-04', [
+            ['day' => 1, 'text' => 'Ruhetag', 'plan' => 'RUHE'],
+            ['day' => 2, 'text' => 'Dienstreise', 'from' => '07:30', 'to' => '16:15', 'actual' => 8.0, 'credit' => 8.0, 'plan' => 'WTAG'],
+            ['day' => 3, 'text' => 'Sonderdienst XY', 'from' => '08:00', 'to' => '14:00', 'actual' => 6.0, 'credit' => 6.0, 'plan' => 'RUHE'],
+            ['day' => 4, 'text' => 'Ruhetag', 'plan' => 'RUHE'],
+        ], ['actual' => 14.0, 'credit' => 14.0]));
+
+        $adoption = Adoption::for($user, $statement);
+        $proposals = collect($adoption->proposals())->keyBy(fn ($proposal) => $proposal->key);
+        $this->assertSame('Dienstreise eintragen', $proposals['dienst-2026-03-02']->title);
+        $this->assertFalse($proposals['dienst-2026-03-02']->choice);
+        $this->assertTrue($proposals['dienst-2026-03-03']->choice);
+
+        // Die Seite bietet für den unbekannten Tag die Dienstarten zur Auswahl an.
+        $timesheet = $user->timesheets()->create(['month' => '2026-03-01', 'data' => $statement->toArray() + ['reader' => Reader::VERSION]]);
+        $this->actingAs($user)->get("/nachweise/{$timesheet->id}")->assertOk()->assertSee('types[dienst-2026-03-03]', false);
+
+        $day = $user->shiftTypes()->where('key', 'tag')->firstOrFail();
+        $foreign = User::factory()->create()->shiftTypes()->forceCreate(['user_id' => User::factory()->create()->id, 'key' => 'x', 'name' => 'Fremd', 'short' => 'X', 'starts_at' => '07:00', 'duration_minutes' => 60, 'credited_minutes' => 60, 'sort' => 1]);
+
+        $this->actingAs($user)->post("/nachweise/{$timesheet->id}/uebernehmen", [
+            'keys' => ['dienst-2026-03-02', 'dienst-2026-03-03'],
+            // Eine fremde Dienstart am Dienstreise-Tag wird nicht angenommen, die Auswahl am unbekannten Tag schon.
+            'types' => ['dienst-2026-03-02' => $foreign->id, 'dienst-2026-03-03' => $day->id],
+        ])->assertRedirect();
+
+        $trip = $user->shifts()->whereDate('date', '2026-03-02')->firstOrFail();
+        $this->assertSame('dienstreise', $trip->shiftType->key);
+        $this->assertSame(480, $trip->credited_minutes);
+        $this->assertFalse((bool) $trip->shiftType->commute);
+
+        $chosen = $user->shifts()->whereDate('date', '2026-03-03')->firstOrFail();
+        $this->assertSame($day->id, $chosen->shift_type_id);
+        $this->assertSame(360, $chosen->credited_minutes);
+        $this->assertSame('08:00 14:00', $chosen->starts_at->format('H:i').' '.$chosen->ends_at->format('H:i'));
+
+        $after = Check::run($user->fresh(), $statement);
+        $this->assertSame(0, $after->deviationCount());
+        $this->assertSame([], Adoption::for($user->fresh(), $statement)->proposals());
+
+        // Dienstreisen stehen bei den Arbeitsfahrten getrennt und zählen nicht als Fahrt.
+        $log = CommuteLog::for($user->fresh(), 2026, CarbonImmutable::parse('2026-12-31'));
+        $this->assertCount(1, $log->businessTrips);
+        $this->assertArrayNotHasKey('2026-03-02', $log->waysOut);
+        $this->actingAs($user)->get('/fahrten?jahr=2026')->assertOk()->assertSee('Dienstreisen');
     }
 }

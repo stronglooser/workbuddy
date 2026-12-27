@@ -8,6 +8,7 @@ use App\Models\Shift;
 use App\Models\ShiftType;
 use App\Models\User;
 use App\Regulations\Rulebook;
+use App\Schedule\Holidays;
 use App\Schedule\Schedule;
 use App\Schedule\WallClock;
 use Illuminate\Support\Collection;
@@ -59,20 +60,29 @@ final class Adoption
      * Übernimmt die ausgewählten Vorschläge.
      *
      * @param  list<string>  $keys
+     * @param  array<string, int|string>  $types  bei Vorschlägen mit Auswahl: Schlüssel => gewählte Dienstart
      * @return array{created: int, changed: int}
      */
-    public function apply(array $keys): array
+    public function apply(array $keys, array $types = []): array
     {
+        $allowed = $this->user->shiftTypes()->active()->pluck('id')->all();
+
         $result = ['created' => 0, 'changed' => 0];
 
-        DB::transaction(function () use ($keys, &$result) {
+        DB::transaction(function () use ($keys, $types, $allowed, &$result) {
             foreach ($this->proposals() as $proposal) {
                 if (! in_array($proposal->key, $keys, true)) {
                     continue;
                 }
 
+                $data = $proposal->data;
+
+                if ($proposal->choice && in_array((int) ($types[$proposal->key] ?? 0), $allowed, true)) {
+                    $data['shift_type_id'] = (int) $types[$proposal->key];
+                }
+
                 match ($proposal->target) {
-                    'shift' => $this->writeShift($proposal->data),
+                    'shift' => $this->writeShift($data),
                     'absence' => $this->writeAbsence($proposal->data),
                     'wish' => $this->user->freeWishes()->updateOrCreate(['date' => $proposal->data['date']], $proposal->data),
                 };
@@ -101,12 +111,18 @@ final class Adoption
             ->get()
             ->groupBy(fn (Shift $shift) => $shift->date->format('Y-m-d'));
 
+        // Feiertage tragen ihren Namen als Bezeichnung und Stunden ohne Dienst: kein Vorschlag.
+        $holidays = Holidays::forYear($this->statement->from->year, Rulebook::for($this->user)->state(), config('workbuddy.defaults.special_days'));
+
         foreach ($days as $key => $day) {
-            $kind = Check::kindOf($day);
+            $kind = Check::kindOf($day, isset($holidays[$key]));
             $deployment = Check::deploymentOf($day);
             $type = $this->typeFor($day, $kind, $deployment['type'] ?? null, $types);
 
             // Ein Einsatz außerhalb des Dienstplans hat keine Buchung aufs Jahreskonto, ein Dienst schon.
+            // Unbekannte Bezeichnung mit Stunden: Der Benutzer wählt die Dienstart, Zeiten und Stunden kommen aus dem Nachweis.
+            $choice = $kind === 'other' && $day->creditedMinutes() > 0 && $deployment === null;
+
             // Rufbereitschaft ohne Einsatz: ein Nebendienst mit den Zeiten der Bereitschaft, ohne Stunden.
             $onCall = $kind === 'oncall';
 
@@ -114,13 +130,13 @@ final class Adoption
                 $type = $types->firstWhere('key', config('workbuddy.timesheet.oncall_type'));
             }
 
-            if (! $type || ! ($onCall || in_array($kind, Check::WORKING, true)) || (! $onCall && $deployment === null && $day->value('credit') === null)) {
+            if (! $type || ! ($onCall || $choice || in_array($kind, Check::WORKING, true)) || (! $onCall && $deployment === null && $day->value('credit') === null)) {
                 continue;
             }
 
             [$from, $to] = $deployment ? [$deployment['from'], $deployment['to']] : [$day->from, $day->to];
 
-            if ($kind !== 'standby' && $from && $to) {
+            if ($kind !== 'standby' && $from && $to && ! ($from === '00:00' && $to === '00:00')) {
                 [$start] = WallClock::span($day->date, $from, 0);
                 [$end] = WallClock::span($day->date, $to, 0);
                 // Der Nachweis nennt nur Uhrzeiten: Das Ende liegt an dem Tag, der zur Dauer der Dienstart passt.
@@ -149,7 +165,7 @@ final class Adoption
             $active = $records->first(fn (Shift $shift) => $shift->status !== Shift::STATUS_CANCELLED);
 
             if ($active) {
-                $same = $active->shift_type_id === $type->id
+                $same = ($choice || $active->shift_type_id === $type->id)
                     && $active->starts_at->equalTo($start)
                     && $active->ends_at->equalTo($end)
                     && $active->credited_minutes === $values['credited_minutes'];
@@ -165,10 +181,12 @@ final class Adoption
             // Am Tag eines Regeldienstes ersetzt der Eintrag den Regeldienst, statt daneben zu stehen.
             $replacesRule = $schedule->ruleShiftOn($day->date) !== null && ! $records->contains('origin', Shift::ORIGIN_RULE);
 
-            $proposals[] = new Proposal("dienst-{$key}", $day->date, 'shift', false, "{$type->name} eintragen", $detail.($missions ? ", {$missions}" : '').'.', $values + [
+            $title = $choice ? "„{$day->text}“ als Dienst eintragen" : "{$type->name} eintragen";
+
+            $proposals[] = new Proposal("dienst-{$key}", $day->date, 'shift', false, $title, $detail.($missions ? ", {$missions}" : '').'.', $values + [
                 'origin' => $replacesRule ? Shift::ORIGIN_RULE : Shift::ORIGIN_IMPORT,
                 'missions' => $missions,
-            ]);
+            ], $choice);
         }
 
         return $proposals;
@@ -299,7 +317,7 @@ final class Adoption
      */
     private function typeFor(StatementDay $day, string $kind, ?string $deployment, Collection $types): ?ShiftType
     {
-        $key = $deployment ?? config('workbuddy.timesheet.plan_types')[$day->plan] ?? null;
+        $key = $deployment ?? config('workbuddy.timesheet.kind_types')[$kind] ?? config('workbuddy.timesheet.plan_types')[$day->plan] ?? null;
 
         if ($deployment === null && $kind === 'work') {
             $key = config('workbuddy.timesheet.called_types')[$key] ?? $key;
@@ -309,14 +327,15 @@ final class Adoption
             return $types->firstWhere('key', $key);
         }
 
-        if ($kind !== 'work' || $day->value('credit') === null) {
+        if (! in_array($kind, ['work', 'other'], true) || $day->value('credit') === null) {
             return null;
         }
 
-        return $types
-            ->filter(fn (ShiftType $type) => $type->archived_at === null && $type->account === ShiftType::ACCOUNT_YEAR && $type->credited_minutes === $day->creditedMinutes())
-            ->sortBy('sort')
-            ->first();
+        $active = $types->filter(fn (ShiftType $type) => $type->archived_at === null && $type->account === ShiftType::ACCOUNT_YEAR)->sortBy('sort');
+
+        return $active->firstWhere('credited_minutes', $day->creditedMinutes())
+            // Bei unbekannter Bezeichnung wählt der Benutzer die Art; das ist nur die Vorauswahl.
+            ?? ($kind === 'other' ? $active->first() : null);
     }
 
     /** Einsätze und weitere Tätigkeiten des Tages als Notiz. */

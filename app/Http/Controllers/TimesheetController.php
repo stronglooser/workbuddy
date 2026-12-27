@@ -112,6 +112,7 @@ class TimesheetController extends Controller
             'statement' => $statement,
             'check' => Check::run($user, $statement, $this->previous($user->timesheets()->get(), $timesheet)?->statement()),
             'proposals' => Adoption::for($user, $statement)->proposals(),
+            'shiftTypes' => $user->shiftTypes()->active()->orderBy('sort')->get(),
             'hasFile' => $timesheet->file_path && Storage::disk('local')->exists($timesheet->file_path),
         ]);
     }
@@ -134,9 +135,9 @@ class TimesheetController extends Controller
     {
         $timesheet = $request->user()->timesheets()->findOrFail($timesheet);
         $timesheet->rereadIfOutdated();
-        $data = $request->validate(['keys' => ['nullable', 'array'], 'keys.*' => ['string', 'max:40']]);
+        $data = $request->validate(['keys' => ['nullable', 'array'], 'keys.*' => ['string', 'max:40'], 'types' => ['nullable', 'array'], 'types.*' => ['integer']]);
 
-        $result = Adoption::for($request->user(), $timesheet->statement())->apply($data['keys'] ?? []);
+        $result = Adoption::for($request->user(), $timesheet->statement())->apply($data['keys'] ?? [], $data['types'] ?? []);
 
         $parts = [];
 

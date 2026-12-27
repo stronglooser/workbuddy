@@ -23,5 +23,7 @@ final class Proposal
         public readonly string $title,
         public readonly string $detail,
         public readonly array $data,
+        /** true: Die Dienstart wählt der Benutzer, weil der Nachweis eine Bezeichnung nennt, die die App nicht kennt. */
+        public readonly bool $choice = false,
     ) {}
 }

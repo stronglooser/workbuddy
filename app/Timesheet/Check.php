@@ -21,7 +21,7 @@ use Carbon\CarbonImmutable;
 final class Check
 {
     /** Arten, bei denen laut Nachweis Dienst war. */
-    public const WORKING = ['work', 'standby', 'deployment'];
+    public const WORKING = ['work', 'standby', 'deployment', 'trip'];
 
     /** Art laut Nachweis => Art der Abwesenheit in der App. */
     public const ABSENCES = ['vacation' => 'urlaub', 'sick' => 'krank', 'bu' => 'bu'];
@@ -237,6 +237,11 @@ final class Check
         if ($check->kind === 'oncall') {
             $shifts = $app->dutyShifts();
             $names = implode(', ', array_map(fn (PlannedShift $shift) => $shift->type->name, $shifts));
+        }
+
+        // Eine Bezeichnung, die die App nicht kennt, aber mit Stunden: Ein Dienst in der App ist dann plausibel.
+        if ($check->kind === 'other' && $check->day->creditedMinutes() > 0) {
+            $shifts = [];
         }
 
         if ($shifts !== []) {

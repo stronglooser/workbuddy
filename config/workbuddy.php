@@ -18,6 +18,8 @@ return [
             // Die Regeln nennen nur den Verfüger (06:30 bis 08:30). Dienstwechsel 07:30 und Tagesdienst 07:30 bis 16:15 mit 8 h entsprechen den Zeitnachweisen.
             ['key' => '24h', 'name' => '24 h Dienst', 'short' => '24', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 960],
             ['key' => 'tag', 'name' => 'Tagesdienst', 'short' => 'T', 'starts_at' => '07:30', 'duration_minutes' => 525, 'credited_minutes' => 480],
+            // Dienstreise zählt wie ein Tagesdienst. Ohne Fahrt zur Arbeit, solange nicht anders eingestellt: Der Weg führt meist nicht zur Wache.
+            ['key' => 'dienstreise', 'name' => 'Dienstreise', 'short' => 'DR', 'starts_at' => '07:30', 'duration_minutes' => 525, 'credited_minutes' => 480, 'commute' => false],
             // Geteilter Dienst: angerechnet wird die bewertete Zeit nach Rahmendienstplan, je Dienst einzutragen.
             ['key' => 'split', 'name' => 'Splitdienst', 'short' => 'S', 'starts_at' => '07:30', 'duration_minutes' => 720, 'credited_minutes' => 720],
             ['key' => 'zusatz', 'name' => 'Zusatzdienst', 'short' => 'Z', 'starts_at' => '07:30', 'duration_minutes' => 1440, 'credited_minutes' => 960],
@@ -134,6 +136,7 @@ return [
             'wish1' => ['Freiwunsch 1'],
             'wish2' => ['Freiwunsch 2'],
             'standby' => ['Vfü pass'],
+            'trip' => ['Dienstreise'],
             'work' => ['anwesend'],
             'rest' => ['Ruhetag'],
             // Rufbereitschaft: kein Dienst und keine Abwesenheit, Einsätze daraus stehen in den Unterzeilen.
@@ -153,6 +156,8 @@ return [
         'day_duty_plans' => ['WTAG'],
         'day_duty_break_minutes' => 45,
         // Kürzel der Spalte „TAZP" => Schlüssel der Dienstart, die beim Übernehmen angelegt wird.
+        // Art des Tages => Dienstart, unabhängig vom Kürzel.
+        'kind_types' => ['trip' => 'dienstreise'],
         'plan_types' => ['W24' => '24h', 'WS24' => 'split', 'WTAG' => 'tag', 'WVPA' => 'verfueger_frei'],
         // Steht an einem solchen Tag „anwesend“, wurde der Dienst angetreten: Dienstart laut Kürzel => Dienstart des angetretenen Dienstes.
         'called_types' => ['verfueger_frei' => 'verfueger'],

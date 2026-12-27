@@ -32,6 +32,9 @@ final class CommuteLog
     /** @var list<array{absence: Absence, days: int}> Lehrgänge mit ihren Tagen in diesem Jahr */
     public readonly array $courses;
 
+    /** @var list<PlannedShift> Dienstreisen des Jahres bis heute: ein anderer Weg als zur Arbeit, getrennt ausgewiesen */
+    public readonly array $businessTrips;
+
     private function __construct(
         public readonly int $year,
         public readonly CarbonImmutable $today,
@@ -112,6 +115,12 @@ final class CommuteLog
         }
 
         $this->courses = $courses;
+
+        $tripTypes = config('workbuddy.timesheet.kind_types');
+        $this->businessTrips = $until->lt($from) ? [] : array_values(array_filter(
+            $schedule->activeShifts($from, $until),
+            fn (PlannedShift $shift) => $shift->type->key === ($tripTypes['trip'] ?? null),
+        ));
     }
 
     public static function for(User $user, int $year, ?CarbonImmutable $today = null): self
