@@ -3,6 +3,7 @@
 use App\Http\Controllers\AbsenceController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\FeedController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RotationRuleController;
 use App\Http\Controllers\RulesController;
@@ -49,6 +50,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/einstellungen/regelwerte', [RulesController::class, 'edit'])->name('rules.edit');
     Route::put('/einstellungen/regelwerte', [RulesController::class, 'update'])->name('rules.update');
+
+    Route::get('/einstellungen/import', [ImportController::class, 'show'])->name('import.show');
+    Route::post('/einstellungen/import', [ImportController::class, 'store'])->name('import.store');
+    Route::delete('/einstellungen/import', [ImportController::class, 'destroy'])->name('import.destroy');
 
     Route::get('/einstellungen/rotation', [RotationRuleController::class, 'index'])->name('rotation.index');
     Route::delete('/einstellungen/rotation/{rule}', [RotationRuleController::class, 'destroy'])->name('rotation.destroy');

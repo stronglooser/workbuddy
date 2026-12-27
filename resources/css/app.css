@@ -275,6 +275,14 @@
         @apply h-auto py-3;
     }
 
+    input[type='file'].field {
+        @apply h-auto py-3 text-sm;
+    }
+
+    .btn:disabled {
+        @apply cursor-not-allowed opacity-50;
+    }
+
     .error {
         @apply mt-1.5 text-sm font-semibold text-danger;
     }

@@ -76,6 +76,23 @@ return [
         'special_days' => ['rosenmontag', 'heiligabend', 'silvester'],
     ],
 
+    /*
+    | Import aus einer Kalenderdatei (.ics), etwa dem Kalender, in den Supershift die Dienste schreibt.
+    */
+    'import' => [
+        'max_kilobytes' => 2048,
+        'max_events' => 3000,
+        // Wörter im Titel eines Termins, bei denen eine Abwesenheit vorgeschlagen wird.
+        'absence_keywords' => [
+            'urlaub' => ['Urlaub'],
+            'bu' => ['BU', 'BU-Tag', 'Blockierungstag'],
+            'krank' => ['Krank', 'Krankheit'],
+            'fortbildung' => ['Fortbildung', 'Lehrgang', 'Seminar', 'Schulung'],
+            'sperrtag' => ['Sperrtag'],
+            'freischicht' => ['Freischicht'],
+        ],
+    ],
+
     'themes' => ['blau', 'sand', 'rot'],
     'appearances' => ['system', 'hell', 'dunkel'],
 ];
