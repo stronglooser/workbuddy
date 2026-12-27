@@ -24,6 +24,14 @@
     --color-nav: var(--wb-nav);
     --color-on-nav: var(--wb-on-nav);
     --color-danger: var(--wb-danger);
+    --color-field: var(--wb-field);
+    --color-field-line: var(--wb-field-line);
+}
+
+/* Eingabefelder setzen sich von der Karte ab: Grundton der Seite, kräftigerer Rand. */
+:root {
+    --wb-field: var(--wb-bg);
+    --wb-field-line: color-mix(in srgb, var(--wb-fg) 26%, transparent);
 }
 
 /*
@@ -232,7 +240,30 @@
     }
 
     .field {
-        @apply block h-12 w-full rounded-2xl border border-line bg-card px-4 text-base text-fg;
+        @apply block h-12 w-full max-w-full min-w-0 rounded-2xl border border-field-line bg-field px-4 text-base text-fg;
+    }
+
+    /*
+     * iOS Safari gibt Zeit- und Datumsfeldern eine eigene Mindestbreite und
+     * setzt den Wert nach oben. Ohne System-Aussehen halten sie sich an die
+     * Spalte, und der Wert steht mittig wie in den anderen Feldern.
+     */
+    input[type='time'].field,
+    input[type='date'].field {
+        -webkit-appearance: none;
+        appearance: none;
+        display: flex;
+        align-items: center;
+    }
+
+    input.field::-webkit-date-and-time-value {
+        margin: 0;
+        text-align: left;
+    }
+
+    /* Spalten in Formularen dürfen schmaler werden als ihr Inhalt. */
+    form .grid > * {
+        @apply min-w-0;
     }
 
     textarea.field {

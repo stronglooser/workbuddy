@@ -39,6 +39,7 @@ class ShiftType extends Model
         // Dezimalstunden mit Komma, zum Beispiel 11,5 h.
         $hours = rtrim(rtrim(number_format($minutes / 60, 2, ',', '.'), '0'), ',');
 
-        return "{$hours} h";
+        // Geschütztes Leerzeichen, damit Zahl und Einheit nicht getrennt umbrechen.
+        return "{$hours}\u{a0}h";
     }
 }

@@ -35,7 +35,7 @@ class ShiftCalendarTest extends TestCase
         Livewire::test(ShiftCalendar::class)
             ->assertSee('März')
             ->assertSee('16 Dienste')
-            ->assertSee('256 h');
+            ->assertSee("256\u{a0}h");
     }
 
     public function test_rule_shift_can_be_cancelled_and_restored(): void
