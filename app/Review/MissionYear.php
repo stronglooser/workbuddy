@@ -12,6 +12,8 @@ use Illuminate\Support\Collection;
 /**
  * Die Einsätze eines Jahres für den Rückblick: Anzahl, Dauer, Nachteinsätze,
  * Häufigkeit von Fahrzeug und Funktion, dazu Dienste mit verspätetem Ende.
+ * Fahrzeug und Funktion gibt die Einteilung des Dienstes vor; ein eigener
+ * Eintrag am Einsatz geht vor.
  * Ein Einsatz zählt in dem Monat, in dem sein Dienst begann.
  */
 final class MissionYear
@@ -28,8 +30,12 @@ final class MissionYear
     /** @var array{0: string, 1: string} */
     public readonly array $night;
 
-    private function __construct(public readonly int $year, Collection $records, array $lateEnds)
+    /** @var array<string, array{vehicle: ?string, role: ?string}> Fahrzeug und Funktion je Diensttag */
+    private readonly array $assignments;
+
+    private function __construct(public readonly int $year, Collection $records, array $lateEnds, public readonly DutyYear $duty)
     {
+        $this->assignments = $duty->assignments();
         $this->missions = $records->where('kind', Mission::KIND_MISSION)->values();
         $this->debriefs = $records->where('kind', Mission::KIND_DEBRIEF)->values();
         $this->lateEnds = $lateEnds;
@@ -64,7 +70,7 @@ final class MissionYear
             }
         }
 
-        return new self($year, $records, $lateEnds);
+        return new self($year, $records, $lateEnds, DutyYear::for($user, $year));
     }
 
     public function count(): int
@@ -120,16 +126,28 @@ final class MissionYear
         return $months;
     }
 
+    /** Was der Dienst des Einsatzes für Fahrzeug (vehicle) oder Funktion (role) vorgibt. */
+    public function inherited(Mission $mission, string $field): ?string
+    {
+        return $this->assignments[$mission->date->format('Y-m-d')][$field] ?? null;
+    }
+
+    /** Fahrzeug oder Funktion eines Einsatzes: der eigene Eintrag, sonst die Einteilung des Dienstes. */
+    public function value(Mission $mission, string $field): ?string
+    {
+        return filled($mission->{$field}) ? $mission->{$field} : $this->inherited($mission, $field);
+    }
+
     /**
-     * Wie oft welches Fahrzeug oder welche Funktion eingetragen ist, häufigstes zuerst.
+     * Wie oft welches Fahrzeug oder welche Funktion bei Einsätzen, häufigstes zuerst.
      *
      * @return array<string, int>
      */
     public function frequency(string $field): array
     {
         $counts = $this->missions
-            ->filter(fn (Mission $mission) => filled($mission->{$field}))
-            ->countBy(fn (Mission $mission) => $mission->{$field})
+            ->filter(fn (Mission $mission) => filled($this->value($mission, $field)))
+            ->countBy(fn (Mission $mission) => $this->value($mission, $field))
             ->all();
 
         arsort($counts);
@@ -140,6 +158,6 @@ final class MissionYear
     /** Einsätze, bei denen Fahrzeug oder Funktion noch fehlen. */
     public function incomplete(): int
     {
-        return $this->missions->filter(fn (Mission $mission) => blank($mission->vehicle) || blank($mission->role))->count();
+        return $this->missions->filter(fn (Mission $mission) => blank($this->value($mission, 'vehicle')) || blank($this->value($mission, 'role')))->count();
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\DutyOption;
 use App\Review\MissionYear;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -16,8 +17,12 @@ class ReviewController extends Controller
         $year = $request->integer('jahr') ?: CarbonImmutable::today()->year;
         $year = max(2000, min(2100, $year));
 
-        // Vorschläge für die Eingabe: alles, was schon einmal eingetragen wurde.
-        $suggest = fn (string $field) => $user->missions()->whereNotNull($field)->distinct()->orderBy($field)->pluck($field)->all();
+        // Vorschläge für die Eingabe: die eigenen Listen und alles, was schon einmal eingetragen wurde.
+        $lists = DutyOption::listsFor($user);
+        $suggest = fn (string $field) => array_values(array_unique([
+            ...$lists[$field],
+            ...$user->missions()->whereNotNull($field)->distinct()->orderBy($field)->pluck($field)->all(),
+        ]));
 
         return view('review.index', [
             'review' => MissionYear::for($user, $year),
@@ -26,7 +31,10 @@ class ReviewController extends Controller
         ]);
     }
 
-    /** Fahrzeug, Funktion und Notiz zu einem Einsatz. Die Zeiten kommen aus dem Nachweis und bleiben. */
+    /**
+     * Fahrzeug, Funktion und Notiz zu einem Einsatz. Die Zeiten kommen aus dem Nachweis und bleiben.
+     * Leer gelassen gilt die Einteilung des Dienstes.
+     */
     public function update(Request $request, int $mission): RedirectResponse
     {
         $record = $request->user()->missions()->findOrFail($mission);

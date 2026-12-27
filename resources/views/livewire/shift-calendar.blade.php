@@ -109,7 +109,7 @@
             @endif
 
             @forelse ($selectedDay->shifts as $shift)
-                @continue($editing === $shift->key())
+                @continue($editing === $shift->key() || $detailing === $shift->key())
                 <div class="flex flex-col gap-2.5 rounded-2xl border border-line p-3.5" wire:key="shift-{{ $shift->key() }}">
                     <div class="flex flex-col gap-0.5">
                         <span class="text-[15px] font-bold {{ $shift->isActive() || $shift->isPossible() ? '' : 'text-muted line-through' }}">{{ $shift->type->name }}</span>
@@ -126,12 +126,28 @@
                             <span class="text-sm">{{ $shift->note() }}</span>
                         @endif
                     </div>
+                    @if ($shift->record?->hasDetails())
+                        <dl class="flex flex-col gap-1 border-t border-line pt-2.5 text-sm">
+                            @if ($shift->record->assignmentLabel() !== '')
+                                <div><dt class="sr-only">Einteilung</dt><dd class="font-semibold">{{ $shift->record->assignmentLabel() }}</dd></div>
+                            @endif
+                            @if ($shift->record->exerciseList() !== [])
+                                <div><dt class="inline text-muted">Übungen:</dt> <dd class="inline">{{ collect($shift->record->exerciseList())->map(fn ($exercise) => $exercise['name'].($exercise['pa'] ? ' (unter PA)' : ''))->implode(', ') }}</dd></div>
+                            @endif
+                            @if ($shift->record->remarks)
+                                <div><dt class="inline text-muted">Besonderheiten:</dt> <dd class="inline">{{ $shift->record->remarks }}</dd></div>
+                            @endif
+                        </dl>
+                    @endif
                     <div class="flex flex-wrap gap-2">
                         @if ($shift->isPossible())
                             <button type="button" class="btn h-11! text-sm!" wire:click="confirmShift('{{ $shift->key() }}')">Dienst bestätigen</button>
                             <button type="button" class="btn-quiet" wire:click="startEdit('{{ $shift->key() }}')">Mit Änderung</button>
                         @elseif (! $shift->isCancelled())
-                            <button type="button" class="btn-quiet" wire:click="startEdit('{{ $shift->key() }}')">Ändern</button>
+                            @if ($shift->isActive())
+                                <button type="button" class="{{ $shift->record?->hasDetails() ? 'btn-quiet' : 'btn h-11! text-sm!' }}" wire:click="startDetails('{{ $shift->key() }}')">{{ $shift->record?->hasDetails() ? 'Einteilung ändern' : 'Einteilung eintragen' }}</button>
+                            @endif
+                            <button type="button" class="btn-quiet" wire:click="startEdit('{{ $shift->key() }}')">{{ $shift->isActive() ? 'Zeiten ändern' : 'Ändern' }}</button>
                             <button type="button" class="btn-danger" wire:click="cancelShift('{{ $shift->key() }}')"
                                     @if (! $shift->fromRule()) wire:confirm="Diesen Dienst löschen?" @endif>
                                 {{ $shift->fromRule() ? 'Fällt aus' : 'Löschen' }}
@@ -148,7 +164,60 @@
                 @endif
             @endforelse
 
-            @if ($editing !== null)
+            @if ($detailing !== null)
+                <form wire:submit="saveDetails" class="flex flex-col gap-3.5 rounded-2xl border border-line p-3.5" wire:key="details-{{ $detailing }}">
+                    <div class="flex flex-col gap-0.5">
+                        <h3 class="text-[15px] font-bold">Einteilung im Dienst</h3>
+                        @if ($prefilled)
+                            <p class="text-sm text-muted">Vorbelegt wie im letzten Dienst. Ändere nur, was anders war.</p>
+                        @endif
+                    </div>
+                    @foreach ([['station', 'Wache', $station], ['vehicle', 'Fahrzeug', $vehicle], ['role', 'Funktion', $role]] as [$field, $fieldLabel, $current])
+                        @php $options = $lists[$field] ?? []; @endphp
+                        <div>
+                            <label class="label" for="detail-{{ $field }}">{{ $fieldLabel }}</label>
+                            <select class="field" id="detail-{{ $field }}" wire:model="{{ $field }}">
+                                <option value="">Keine Angabe</option>
+                                @if ($current !== '' && ! in_array($current, $options, true))
+                                    <option value="{{ $current }}">{{ $current }}</option>
+                                @endif
+                                @foreach ($options as $option)
+                                    <option value="{{ $option }}">{{ $option }}</option>
+                                @endforeach
+                            </select>
+                            @error($field) <p class="error">{{ $message }}</p> @enderror
+                        </div>
+                    @endforeach
+                    @php $exerciseOptions = array_values(array_unique([...($lists['exercise'] ?? []), ...$exercises, ...$underPa])); @endphp
+                    @if ($exerciseOptions !== [])
+                        <fieldset class="flex flex-col">
+                            <legend class="label">Übungen</legend>
+                            @foreach ($exerciseOptions as $index => $option)
+                                <div class="flex items-center gap-3 border-b border-line py-1 last:border-b-0">
+                                    <label class="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-[15px]">
+                                        <input type="checkbox" class="size-5 flex-none" wire:model="exercises" value="{{ $option }}">
+                                        <span class="min-w-0">{{ $option }}</span>
+                                    </label>
+                                    <label class="flex min-h-11 flex-none items-center gap-2 text-sm text-muted">
+                                        <input type="checkbox" class="size-5" wire:model="underPa" value="{{ $option }}" aria-label="{{ $option }} unter PA">
+                                        unter PA
+                                    </label>
+                                </div>
+                            @endforeach
+                        </fieldset>
+                    @endif
+                    <div>
+                        <label class="label" for="detail-remarks">Besonderheiten <span class="font-normal text-muted">(freiwillig)</span></label>
+                        <textarea class="field" id="detail-remarks" rows="2" maxlength="500" wire:model="remarks"></textarea>
+                        @error('remarks') <p class="error">{{ $message }}</p> @enderror
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" class="btn flex-1">Speichern</button>
+                        <button type="button" class="btn-quiet h-12!" wire:click="cancelForm">Abbrechen</button>
+                    </div>
+                    <p class="text-sm text-muted">Einsätze dieses Dienstes übernehmen Fahrzeug und Funktion. <a class="font-semibold underline" href="{{ route('duty-options.index') }}">Listen pflegen</a></p>
+                </form>
+            @elseif ($editing !== null)
                 <form wire:submit="save" class="flex flex-col gap-3.5 rounded-2xl border border-line p-3.5">
                     <h3 class="text-[15px] font-bold">{{ $editing === 'new' ? 'Dienst eintragen' : 'Dienst ändern' }}</h3>
                     <div>

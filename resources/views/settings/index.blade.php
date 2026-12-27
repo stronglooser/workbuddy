@@ -35,7 +35,7 @@
             </a>
             <a href="{{ route('review.index') }}" class="row">
                 <span class="text-[15px] font-semibold">Rückblick</span>
-                <span class="ml-auto text-[15px] text-muted">Einsätze auswerten</span>
+                <span class="ml-auto text-[15px] text-muted">Dienste und Einsätze</span>
                 @include('partials.chevron')
             </a>
             <a href="{{ route('commute.index') }}" class="row">
@@ -56,6 +56,11 @@
             <a href="{{ route('shift-types.index') }}" class="row">
                 <span class="text-[15px] font-semibold">Dienstarten</span>
                 <span class="ml-auto text-[15px] text-muted">Zeiten und Namen</span>
+                @include('partials.chevron')
+            </a>
+            <a href="{{ route('duty-options.index') }}" class="row">
+                <span class="text-[15px] font-semibold">Listen</span>
+                <span class="ml-auto text-[15px] text-muted">Wachen, Fahrzeuge, Funktionen</span>
                 @include('partials.chevron')
             </a>
             <a href="{{ route('import.show') }}" class="row">

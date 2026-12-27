@@ -3,6 +3,7 @@
 use App\Http\Controllers\AbsenceController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\CommuteController;
+use App\Http\Controllers\DutyOptionController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LoginController;
@@ -70,6 +71,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/einstellungen/dienstarten', [ShiftTypeController::class, 'store'])->name('shift-types.store');
     Route::put('/einstellungen/dienstarten/{shiftType}', [ShiftTypeController::class, 'update'])->name('shift-types.update');
     Route::post('/einstellungen/dienstarten/{shiftType}/archiv', [ShiftTypeController::class, 'archive'])->name('shift-types.archive');
+
+    Route::get('/einstellungen/listen', [DutyOptionController::class, 'index'])->name('duty-options.index');
+    Route::post('/einstellungen/listen', [DutyOptionController::class, 'store'])->name('duty-options.store');
+    Route::put('/einstellungen/listen/{option}', [DutyOptionController::class, 'update'])->whereNumber('option')->name('duty-options.update');
+    Route::delete('/einstellungen/listen/{option}', [DutyOptionController::class, 'destroy'])->whereNumber('option')->name('duty-options.destroy');
 
     Route::get('/einstellungen/regelwerte', [RulesController::class, 'edit'])->name('rules.edit');
     Route::put('/einstellungen/regelwerte', [RulesController::class, 'update'])->name('rules.update');

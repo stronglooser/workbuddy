@@ -228,7 +228,7 @@ class MissionReviewTest extends TestCase
 
         $this->actingAs($other)->put("/rueckblick/einsaetze/{$mission->id}", ['vehicle' => 'fremd'])->assertNotFound();
         $this->assertNull($mission->fresh()->vehicle);
-        $this->actingAs($other)->get('/rueckblick?jahr=2026')->assertOk()->assertSee('Noch nichts auszuwerten');
+        $this->actingAs($other)->get('/rueckblick?jahr=2026')->assertOk()->assertSee('Noch keine Einsätze');
 
         $this->actingAs($user)->put("/rueckblick/einsaetze/{$mission->id}", ['vehicle' => str_repeat('x', 61)])->assertSessionHasErrors('vehicle');
     }
