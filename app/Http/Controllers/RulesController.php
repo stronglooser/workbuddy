@@ -11,7 +11,7 @@ use Illuminate\View\View;
 
 class RulesController extends Controller
 {
-    /** Die Spielregeln in einfachen Worten, mit den eigenen Werten. */
+    /** Die Betriebsvereinbarung in einfachen Worten, mit den eigenen Werten. */
     public function show(Request $request): View
     {
         $rules = Rulebook::for($request->user());

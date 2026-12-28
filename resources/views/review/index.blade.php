@@ -114,7 +114,7 @@
                     </div>
                 @endforeach
             </section>
-            <p class="mx-1 text-sm text-muted">Ob du die Mehrarbeit schon beantragt hast, weiß die App nicht. Die Regel dazu steht in den <a class="font-semibold underline" href="{{ route('rules.show') }}">Spielregeln</a>.</p>
+            <p class="mx-1 text-sm text-muted">Ob du die Mehrarbeit schon beantragt hast, weiß die App nicht. Die Regel dazu steht in der <a class="font-semibold underline" href="{{ route('rules.show') }}">Betriebsvereinbarung</a>.</p>
         @endif
 
         @if ($count > 0 || $review->debriefs->isNotEmpty())

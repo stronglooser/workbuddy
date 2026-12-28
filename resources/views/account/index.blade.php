@@ -183,7 +183,7 @@
                         <li class="flex gap-2.5"><span class="mt-[7px] size-2 flex-none rounded-full bg-danger" aria-hidden="true"></span><span>{{ $note }}</span></li>
                     @endforeach
                 </ul>
-                <a class="text-sm font-semibold underline" href="{{ route('rules.show') }}">Spielregeln nachlesen</a>
+                <a class="text-sm font-semibold underline" href="{{ route('rules.show') }}">Betriebsvereinbarung nachlesen</a>
             </section>
         @endif
 
@@ -322,7 +322,7 @@
                 @include('partials.chevron')
             </a>
             <a href="{{ route('rules.show') }}" class="row">
-                <span class="text-[15px] font-semibold">Spielregeln</span>
+                <span class="text-[15px] font-semibold">Betriebsvereinbarung</span>
                 <span class="ml-auto text-[15px] text-muted">So wird gerechnet</span>
                 @include('partials.chevron')
             </a>

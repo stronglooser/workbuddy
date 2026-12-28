@@ -14,7 +14,7 @@
     <main class="flex flex-col gap-4">
         <section class="list">
             <a href="{{ route('rules.show') }}" class="row">
-                <span class="text-[15px] font-semibold">Spielregeln</span>
+                <span class="text-[15px] font-semibold">Betriebsvereinbarung</span>
                 <span class="ml-auto text-[15px] text-muted">einfach erklärt</span>
                 @include('partials.chevron')
             </a>
