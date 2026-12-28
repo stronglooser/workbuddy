@@ -128,7 +128,23 @@
             <div class="flex h-2 rounded bg-soft" aria-hidden="true">
                 <span class="bar-fill rounded bg-brand" style="width: {{ $accountShare }}%"></span>
             </div>
-            <span class="text-sm text-muted">{{ $account->remaining() >= 0 ? 'Noch offen: '.$accountOpenText : $accountOpenText.' über dem Soll' }} · Urlaub {{ $account->vacationUsed() }} von {{ $account->rules->int('vacation_shifts') }}</span>
+            @if ($account->remaining() < 0)
+                <div class="flex items-end justify-between gap-3 rounded-2xl bg-soft px-4 py-3">
+                    <span class="flex flex-col gap-0.5">
+                        <span class="text-sm text-muted">Plusstunden</span>
+                        <span class="text-2xl leading-none font-extrabold tracking-tight tabular-nums">+{{ ShiftType::formatDuration(-$account->remaining()) }}</span>
+                    </span>
+                    <span class="text-right text-sm font-semibold">{{ $accountOpenText }}<br><span class="font-normal text-muted">über dem Soll</span></span>
+                </div>
+                <span class="text-sm text-muted">
+                    @if ($account->overtimeTransfer() > 0)
+                        Davon gingen zum Jahresende {{ ShiftType::formatDuration($account->overtimeTransfer()) }} ins Überstundenkonto ·
+                    @endif
+                    Urlaub {{ $account->vacationUsed() }} von {{ $account->rules->int('vacation_shifts') }}
+                </span>
+            @else
+                <span class="text-sm text-muted">Noch offen: {{ $accountOpenText }} · Urlaub {{ $account->vacationUsed() }} von {{ $account->rules->int('vacation_shifts') }}</span>
+            @endif
             @if ($account->forecast()->hasEstimate())
                 @php $fcBalance = $account->forecast()->balance(); @endphp
                 <span class="flex items-center gap-2 text-sm font-semibold">
@@ -140,25 +156,28 @@
 
         <section class="list">
             <a href="{{ route('rules.show') }}" class="row">
-                <span class="text-[15px] font-semibold">Betriebsvereinbarung</span>
-                <span class="ml-auto text-[15px] text-muted">einfach erklärt</span>
+                <span class="flex-none text-[15px] font-semibold whitespace-nowrap">Betriebsvereinbarung</span>
+                <span class="ml-auto min-w-0 truncate text-[15px] text-muted">einfach erklärt</span>
                 @include('partials.chevron')
             </a>
             <a href="{{ route('wishes.index') }}" class="row">
-                <span class="text-[15px] font-semibold">Freiwünsche {{ $wishMonth->first->isoFormat('MMMM') }}</span>
-                <span class="ml-auto text-[15px] text-muted">
-                    bis {{ $wishMonth->deadline()->isoFormat('D.M.') }} · {{ $wishMonth->wishes->count() }} {{ $wishMonth->wishes->count() === 1 ? 'Wunsch' : 'Wünsche' }}
+                <span class="flex flex-none items-center gap-2 text-[15px] font-semibold whitespace-nowrap">
+                    Freiwünsche
+                    @if ($wishMonth->wishes->count() > 0)
+                        <span class="rounded-full bg-soft px-2 py-0.5 text-sm tabular-nums" aria-label="{{ $wishMonth->wishes->count() }} {{ $wishMonth->wishes->count() === 1 ? 'Wunsch' : 'Wünsche' }} eingetragen">{{ $wishMonth->wishes->count() }}</span>
+                    @endif
                 </span>
+                <span class="ml-auto min-w-0 truncate text-[15px] text-muted">bis {{ $wishMonth->deadline()->isoFormat('D.M.') }} · {{ $wishMonth->first->isoFormat('MMMM') }}</span>
                 @include('partials.chevron')
             </a>
             <a href="{{ route('vacation.index') }}" class="row">
-                <span class="text-[15px] font-semibold">Urlaubsplaner</span>
-                <span class="ml-auto text-[15px] text-muted">Urlaub und BU-Tage</span>
+                <span class="flex-none text-[15px] font-semibold whitespace-nowrap">Urlaubsplaner</span>
+                <span class="ml-auto min-w-0 truncate text-[15px] text-muted">Urlaub und BU-Tage</span>
                 @include('partials.chevron')
             </a>
             <a href="{{ route('absences.index') }}" class="row">
-                <span class="text-[15px] font-semibold">Abwesenheiten</span>
-                <span class="ml-auto text-[15px] text-muted">
+                <span class="flex-none text-[15px] font-semibold whitespace-nowrap">Abwesenheiten</span>
+                <span class="ml-auto min-w-0 truncate text-[15px] text-muted">
                     @if ($nextAbsence)
                         {{ $nextAbsence->label() }} {{ $nextAbsence->starts_on->lte($today) ? 'bis '.$nextAbsence->ends_on->isoFormat('D.M.') : 'ab '.$nextAbsence->starts_on->isoFormat('D.M.') }}
                     @else
@@ -168,8 +187,8 @@
                 @include('partials.chevron')
             </a>
             <a href="{{ route('settings.index') }}#abo" class="row">
-                <span class="text-[15px] font-semibold">Kalender-Abo</span>
-                <span class="ml-auto text-[15px] text-muted">für Kalender und Familie</span>
+                <span class="flex-none text-[15px] font-semibold whitespace-nowrap">Kalender-Abo</span>
+                <span class="ml-auto min-w-0 truncate text-[15px] text-muted">Kalender und Familie</span>
                 @include('partials.chevron')
             </a>
         </section>
