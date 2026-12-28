@@ -1,5 +1,7 @@
 @php
-    $wbUser = auth()->user();
+    // Seiten ohne Anmeldung (Übersicht für Familie und Freunde) tragen das Design ihres Besitzers.
+    $wbPublic = isset($themeUser);
+    $wbUser = $themeUser ?? auth()->user();
     $wbTheme = $wbUser?->theme ?? 'blau';
     $wbMode = $wbUser?->appearance ?? 'system';
 @endphp
@@ -12,7 +14,10 @@
     <meta name="robots" content="noindex, nofollow">
     <title>@hasSection('title')@yield('title') · @endif{{ config('app.name') }}</title>
 
-    <link rel="manifest" href="/manifest.webmanifest">
+    @unless ($wbPublic)
+        {{-- Die App selbst lässt sich installieren; eine geteilte Seite soll beim Öffnen nicht zur Anmeldung führen. --}}
+        <link rel="manifest" href="/manifest.webmanifest">
+    @endunless
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -41,7 +46,7 @@
             // Kommt die Seite beim Zurückgehen aus dem Seitenspeicher des Browsers, reagiert sie in der
             // installierten App auf dem iPhone nicht mehr auf Antippen. Dann frisch laden.
             window.addEventListener('pageshow', function (event) { if (event.persisted) window.location.reload(); });
-            if ('serviceWorker' in navigator) {
+            if ({{ $wbPublic ? 'false' : 'true' }} && 'serviceWorker' in navigator) {
                 window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js'); });
             }
         })();
