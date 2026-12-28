@@ -14,6 +14,7 @@ Dienste, Ruhezeiten und Überstunden im Blick. Eine persönliche Dienstzeit-App 
 - Jahresplan: Muster der Rotationsregel plus einzelne Ausnahmetage; Urlaub und Krankheit zählen die Schichten dieses Plans
 - Spielregeln: die Regeln der Dienststelle in einfachen Worten, mit den eigenen Regelwerten
 - Eigenes Kalender-Abo (ICS) mit geheimem Link
+- Übersicht für Familie und Freunde ohne Anmeldung: nächste Dienste und Kalender zum Blättern
 - Uniform-Designs Blau, Sand und Rot, jeweils hell und dunkel
 
 Noch nicht enthalten: Überstunden- und Gleitzeitkonto über mehrere Jahre, Rückblick, Nachweisprüfung, Erfassen ohne Netz, zweiter Faktor bei der Anmeldung, Übernahme aus Supershift.

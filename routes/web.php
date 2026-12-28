@@ -4,6 +4,7 @@ use App\Http\Controllers\AbsenceController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\CommuteController;
 use App\Http\Controllers\DutyOptionController;
+use App\Http\Controllers\FamilyController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LoginController;
@@ -28,6 +29,12 @@ Route::get('/kalender/{token}.ics', FeedController::class)
     ->where('token', '[A-Za-z0-9]{32,64}')
     ->middleware('throttle:60,1')
     ->name('feed');
+
+// Übersicht für Familie und Freunde: ohne Anmeldung, geschützt durch denselben geheimen Link wie ihr Abo.
+Route::get('/familie/{token}', FamilyController::class)
+    ->where('token', '[A-Za-z0-9]{32,64}')
+    ->middleware('throttle:60,1')
+    ->name('family');
 
 Route::middleware('auth')->group(function () {
     Route::post('/abmelden', [LoginController::class, 'destroy'])->name('logout');

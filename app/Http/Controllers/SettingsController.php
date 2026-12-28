@@ -23,6 +23,7 @@ class SettingsController extends Controller
             'feedUrl' => $feedUrl,
             'webcalUrl' => preg_replace('#^https?://#', 'webcal://', $feedUrl),
             'familyUrl' => $familyUrl,
+            'familyPageUrl' => $user->family_token ? route('family', ['token' => $user->family_token]) : null,
         ]);
     }
 

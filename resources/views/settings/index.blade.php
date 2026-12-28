@@ -118,31 +118,43 @@
         <section class="card flex flex-col gap-3" id="familie">
             <h2 class="text-lg">Link für Familie und Freunde</h2>
             @if ($familyUrl)
-                <p class="text-[15px] text-muted">Ein eigener Link zum Weitergeben. Dein eigenes Abo bleibt davon unberührt.</p>
-                <input class="field text-sm!" type="text" readonly value="{{ $familyUrl }}" aria-label="Link für Familie und Freunde" id="family-url" onfocus="this.select()">
-                <button class="btn" type="button"
-                        onclick="navigator.clipboard.writeText(document.getElementById('family-url').value).then(() => { this.textContent = 'Kopiert' })">Link kopieren</button>
-                <form method="POST" action="{{ route('settings.family-feed.update') }}" class="flex flex-col gap-3">
+                <p class="text-[15px] text-muted">Zum Weitergeben, ohne Anmeldung. Dein eigenes Abo bleibt davon unberührt.</p>
+                <div class="flex flex-col gap-2">
+                    <h3 class="text-[15px] font-bold">Übersicht zum Ansehen</h3>
+                    <p class="text-sm text-muted">Eine Seite mit deinen nächsten Diensten und einem Kalender zum Blättern, in dem auch die möglichen Dienste stehen.</p>
+                    <input class="field text-sm!" type="text" readonly value="{{ $familyPageUrl }}" aria-label="Link zur Übersicht für Familie und Freunde" id="family-page-url" onfocus="this.select()">
+                    <button class="btn" type="button"
+                            onclick="navigator.clipboard.writeText(document.getElementById('family-page-url').value).then(() => { this.textContent = 'Kopiert' })">Link zur Übersicht kopieren</button>
+                    <a class="btn-quiet h-12!" href="{{ $familyPageUrl }}" target="_blank" rel="noopener">Übersicht ansehen</a>
+                </div>
+                <div class="flex flex-col gap-2 border-t border-line pt-3">
+                    <h3 class="text-[15px] font-bold">Abo für den Kalender</h3>
+                    <p class="text-sm text-muted">Damit stehen deine festen Dienste im Kalender der Familie.</p>
+                    <input class="field text-sm!" type="text" readonly value="{{ $familyUrl }}" aria-label="Abo-Link für Familie und Freunde" id="family-url" onfocus="this.select()">
+                    <button class="btn-quiet h-12!" type="button"
+                            onclick="navigator.clipboard.writeText(document.getElementById('family-url').value).then(() => { this.textContent = 'Kopiert' })">Abo-Link kopieren</button>
+                </div>
+                <form method="POST" action="{{ route('settings.family-feed.update') }}" class="flex flex-col gap-3 border-t border-line pt-3">
                     @csrf @method('PUT')
                     <label class="flex items-start gap-3">
                         <input class="mt-0.5 size-5 flex-none accent-[var(--wb-fg)]" type="checkbox" name="planned_only" value="1" @checked($user->family_planned_only)>
                         <span>
                             <span class="block font-semibold">Nur zeigen, was geplant ist</span>
-                            <span class="block text-sm text-muted">Krankheitstage und Notizen bleiben weg. An einem Krankheitstag steht der Dienst da wie geplant.</span>
+                            <span class="block text-sm text-muted">Gilt für Übersicht und Abo: Krankheitstage bleiben weg, an einem Krankheitstag steht der Dienst da wie geplant. Notizen zeigt die Übersicht nie, das Abo nur ohne dieses Häkchen.</span>
                         </span>
                     </label>
                     <button class="btn-quiet h-12!" type="submit">Speichern</button>
                 </form>
-                <form method="POST" action="{{ route('settings.family-feed') }}" onsubmit="return confirm('Neuen Link erstellen? Wer den alten Link abonniert hat, bekommt keine Änderungen mehr.')">
+                <form method="POST" action="{{ route('settings.family-feed') }}" onsubmit="return confirm('Neue Links erstellen? Die alte Übersicht ist dann nicht mehr erreichbar, und wer den alten Link abonniert hat, bekommt keine Änderungen mehr.')">
                     @csrf
-                    <button class="btn-danger" type="submit">Link ungültig machen und neu erstellen</button>
+                    <button class="btn-danger" type="submit">Beide Links ungültig machen und neu erstellen</button>
                 </form>
-                <form method="POST" action="{{ route('settings.family-feed.remove') }}" onsubmit="return confirm('Link löschen? Wer ihn abonniert hat, bekommt keine Änderungen mehr.')">
+                <form method="POST" action="{{ route('settings.family-feed.remove') }}" onsubmit="return confirm('Links löschen? Die Übersicht ist dann nicht mehr erreichbar, und wer das Abo hat, bekommt keine Änderungen mehr.')">
                     @csrf @method('DELETE')
-                    <button class="btn-danger" type="submit">Link löschen</button>
+                    <button class="btn-danger" type="submit">Links löschen</button>
                 </form>
             @else
-                <p class="text-[15px] text-muted">Ein eigener Link zum Weitergeben, der auf Wunsch nur zeigt, was geplant ist: ohne Krankheitstage und ohne Notizen. Dein eigenes Abo bleibt davon unberührt.</p>
+                <p class="text-[15px] text-muted">Zum Weitergeben, ohne Anmeldung: eine Übersicht mit deinen nächsten Diensten und einem Kalender zum Blättern, dazu ein Abo für den Kalender der Familie. Beides zeigt auf Wunsch nur, was geplant ist: ohne Krankheitstage und ohne Notizen. Dein eigenes Abo bleibt davon unberührt.</p>
                 <form method="POST" action="{{ route('settings.family-feed') }}">
                     @csrf
                     <button class="btn" type="submit">Link erstellen</button>

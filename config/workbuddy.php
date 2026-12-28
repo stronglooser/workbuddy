@@ -16,6 +16,16 @@ return [
     'feed_unplanned_absences' => ['krank'],
 
     /*
+    | Übersicht für Familie und Freunde (/familie/…): so viele nächste Dienste
+    | stehen oben, und so viele Monate vor und nach heute lässt sich blättern.
+    */
+    'family' => [
+        'upcoming' => 5,
+        'months_back' => 1,
+        'months_ahead' => 12,
+    ],
+
+    /*
     | Hochrechnung des Jahreskontos: Der eigene Schnitt entsteht aus so vielen
     | abgeschlossenen Monaten vor heute. Liegen weniger Monate mit Diensten vor
     | als min_months, rechnet die App mit dem Wert aus den Regeln.
