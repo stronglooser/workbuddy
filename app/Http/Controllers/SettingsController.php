@@ -14,12 +14,15 @@ class SettingsController extends Controller
 {
     public function index(Request $request): View
     {
-        $feedUrl = route('feed', ['token' => $request->user()->calendar_token]);
+        $user = $request->user();
+        $feedUrl = route('feed', ['token' => $user->calendar_token]);
+        $familyUrl = $user->family_token ? route('feed', ['token' => $user->family_token]) : null;
 
         return view('settings.index', [
-            'user' => $request->user(),
+            'user' => $user,
             'feedUrl' => $feedUrl,
             'webcalUrl' => preg_replace('#^https?://#', 'webcal://', $feedUrl),
+            'familyUrl' => $familyUrl,
         ]);
     }
 
@@ -63,5 +66,31 @@ class SettingsController extends Controller
         $request->user()->forceFill(['calendar_token' => User::newCalendarToken()])->save();
 
         return back()->with('status', 'Neuer Abo-Link erstellt. Der alte Link ist ab sofort ungültig.');
+    }
+
+    /** Erstellt den Link für Familie und Freunde oder ersetzt ihn durch einen neuen. */
+    public function regenerateFamilyFeed(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $existed = $user->family_token !== null;
+        $user->forceFill(['family_token' => User::newCalendarToken()])->save();
+
+        return redirect()->to(route('settings.index').'#familie')->with('status', $existed
+            ? 'Neuer Link für Familie und Freunde erstellt. Der alte Link ist ab sofort ungültig.'
+            : 'Link für Familie und Freunde erstellt.');
+    }
+
+    public function updateFamilyFeed(Request $request): RedirectResponse
+    {
+        $request->user()->forceFill(['family_planned_only' => $request->boolean('planned_only')])->save();
+
+        return redirect()->to(route('settings.index').'#familie')->with('status', 'Link für Familie und Freunde gespeichert.');
+    }
+
+    public function removeFamilyFeed(Request $request): RedirectResponse
+    {
+        $request->user()->forceFill(['family_token' => null])->save();
+
+        return redirect()->to(route('settings.index').'#familie')->with('status', 'Link für Familie und Freunde gelöscht. Er ist ab sofort ungültig.');
     }
 }

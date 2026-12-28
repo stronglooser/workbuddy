@@ -9,6 +9,13 @@ return [
     'feed_months_ahead' => (int) env('WORKBUDDY_FEED_MONTHS_AHEAD', 18),
 
     /*
+    | Abwesenheiten, die nicht geplant sind. Der Link für Familie und Freunde
+    | lässt sie weg, wenn er nur den geplanten Stand zeigt; der Dienst des
+    | Tages bleibt dann stehen.
+    */
+    'feed_unplanned_absences' => ['krank'],
+
+    /*
     | Vorbelegung für neue Benutzer. Alles davon lässt sich in der App ändern.
     | Die Werte sind Annahmen, bis die Regeln der Dienststelle bestätigt sind.
     */

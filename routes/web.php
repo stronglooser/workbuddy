@@ -66,6 +66,9 @@ Route::middleware('auth')->group(function () {
     Route::put('/einstellungen/konto', [SettingsController::class, 'updateAccount'])->name('settings.account');
     Route::put('/einstellungen/passwort', [SettingsController::class, 'updatePassword'])->name('settings.password');
     Route::post('/einstellungen/abo-link', [SettingsController::class, 'regenerateFeed'])->name('settings.feed');
+    Route::post('/einstellungen/familien-link', [SettingsController::class, 'regenerateFamilyFeed'])->name('settings.family-feed');
+    Route::put('/einstellungen/familien-link', [SettingsController::class, 'updateFamilyFeed'])->name('settings.family-feed.update');
+    Route::delete('/einstellungen/familien-link', [SettingsController::class, 'removeFamilyFeed'])->name('settings.family-feed.remove');
 
     Route::get('/einstellungen/dienstarten', [ShiftTypeController::class, 'index'])->name('shift-types.index');
     Route::post('/einstellungen/dienstarten', [ShiftTypeController::class, 'store'])->name('shift-types.store');
