@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Spielregeln')
+@section('title', 'Betriebsvereinbarung')
 
 @php
     $t = fn (string $key) => $rules->text($key);
@@ -132,7 +132,7 @@
 @endphp
 
 @section('content')
-    @include('partials.page-header', ['title' => 'Spielregeln', 'lead' => 'Die Regeln deiner Dienststelle, einfach erklärt, mit deinen Zahlen.'])
+    @include('partials.page-header', ['title' => 'Betriebsvereinbarung', 'lead' => 'Was in deiner Dienststelle vereinbart ist, einfach erklärt, mit deinen Zahlen.'])
 
     <main class="flex flex-col gap-3">
         @foreach ($sections as [$id, $title, $short, $points, $inApp, $source])

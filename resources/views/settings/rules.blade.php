@@ -57,6 +57,6 @@
         @endforeach
 
         <button class="btn" type="submit">Regelwerte speichern</button>
-        <p class="mx-1 text-sm text-muted">Was die Werte bedeuten, steht in den <a class="font-semibold underline" href="{{ route('rules.show') }}">Spielregeln</a>.</p>
+        <p class="mx-1 text-sm text-muted">Was die Werte bedeuten, steht in der <a class="font-semibold underline" href="{{ route('rules.show') }}">Betriebsvereinbarung</a>.</p>
     </form>
 @endsection
