@@ -128,7 +128,23 @@
             <div class="flex h-2 rounded bg-soft" aria-hidden="true">
                 <span class="bar-fill rounded bg-brand" style="width: {{ $accountShare }}%"></span>
             </div>
-            <span class="text-sm text-muted">{{ $account->remaining() >= 0 ? 'Noch offen: '.$accountOpenText : $accountOpenText.' über dem Soll' }} · Urlaub {{ $account->vacationUsed() }} von {{ $account->rules->int('vacation_shifts') }}</span>
+            @if ($account->remaining() < 0)
+                <div class="flex items-end justify-between gap-3 rounded-2xl bg-soft px-4 py-3">
+                    <span class="flex flex-col gap-0.5">
+                        <span class="text-sm text-muted">Plusstunden</span>
+                        <span class="text-2xl leading-none font-extrabold tracking-tight tabular-nums">+{{ ShiftType::formatDuration(-$account->remaining()) }}</span>
+                    </span>
+                    <span class="text-right text-sm font-semibold">{{ $accountOpenText }}<br><span class="font-normal text-muted">über dem Soll</span></span>
+                </div>
+                <span class="text-sm text-muted">
+                    @if ($account->overtimeTransfer() > 0)
+                        Davon gingen zum Jahresende {{ ShiftType::formatDuration($account->overtimeTransfer()) }} ins Überstundenkonto ·
+                    @endif
+                    Urlaub {{ $account->vacationUsed() }} von {{ $account->rules->int('vacation_shifts') }}
+                </span>
+            @else
+                <span class="text-sm text-muted">Noch offen: {{ $accountOpenText }} · Urlaub {{ $account->vacationUsed() }} von {{ $account->rules->int('vacation_shifts') }}</span>
+            @endif
             @if ($account->forecast()->hasEstimate())
                 @php $fcBalance = $account->forecast()->balance(); @endphp
                 <span class="flex items-center gap-2 text-sm font-semibold">

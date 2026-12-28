@@ -167,6 +167,11 @@ class ForecastTest extends TestCase
 
         $this->get('/konto?jahr='.$year)->assertOk()->assertSee('Livemonitor')->assertSee('Punktlandung')->assertSee('Hochgerechnet')->assertSee('geschätzt');
         $this->get('/konto?jahr='.($year - 3))->assertOk()->assertDontSee('Livemonitor')->assertSee('Jahresende, wenn alles so kommt');
-        $this->get('/')->assertOk();
+        $this->get('/')->assertOk()->assertDontSee('Plusstunden');
+
+        // Über dem Soll stehen die Plusstunden auf der Startseite in Stunden.
+        Rulebook::store($user, ['annual_target_hours' => 100, 'state' => null, 'holiday_credit_hours' => 0]);
+        $this->shifts($user, CarbonImmutable::today()->format('Y-m'), 7);
+        $this->get('/')->assertOk()->assertSee('Plusstunden')->assertSee("+12\u{a0}h");
     }
 }
