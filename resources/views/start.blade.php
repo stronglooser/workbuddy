@@ -129,6 +129,13 @@
                 <span class="bar-fill rounded bg-brand" style="width: {{ $accountShare }}%"></span>
             </div>
             <span class="text-sm text-muted">{{ $account->remaining() >= 0 ? 'Noch offen: '.$accountOpenText : $accountOpenText.' über dem Soll' }} · Urlaub {{ $account->vacationUsed() }} von {{ $account->rules->int('vacation_shifts') }}</span>
+            @if ($account->forecast()->hasEstimate())
+                @php $fcBalance = $account->forecast()->balance(); @endphp
+                <span class="flex items-center gap-2 text-sm font-semibold">
+                    <span class="live-dot size-2.5 flex-none rounded-full bg-ok" aria-hidden="true"></span>
+                    Hochrechnung Jahresende: {{ $fcBalance < 0 ? '−' : '+' }}{{ ShiftType::formatDuration(abs($fcBalance)) }} zum Soll
+                </span>
+            @endif
         </a>
 
         <section class="list">

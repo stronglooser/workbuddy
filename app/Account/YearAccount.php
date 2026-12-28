@@ -30,15 +30,14 @@ final class YearAccount
     /** @var array<int, int> gezählte Schichten oder Tage je Abwesenheit in diesem Jahr */
     public readonly array $units;
 
-    /** @var list<string> */
-    private array $notes = [];
+    private ?Forecast $forecast = null;
 
     private function __construct(
         public readonly int $year,
         public readonly CarbonImmutable $today,
         public readonly Rulebook $rules,
         private readonly Schedule $schedule,
-        User $user,
+        private readonly User $user,
     ) {
         $from = CarbonImmutable::create($year, 1, 1);
         $to = CarbonImmutable::create($year, 12, 31);
@@ -251,6 +250,12 @@ final class YearAccount
     public function yearEndBalance(): int
     {
         return -$this->remaining() + $this->done(ShiftType::ACCOUNT_VOLUNTARY) + $this->planned(ShiftType::ACCOUNT_VOLUNTARY);
+    }
+
+    /** Hochrechnung zum Jahresende, die auch die Monate ohne Dienstplan schätzt. */
+    public function forecast(): Forecast
+    {
+        return $this->forecast ??= new Forecast($this, $this->schedule, $this->user);
     }
 
     /** Anteil eines Plus zum Jahresende, der ins Überstundenkonto geht. */

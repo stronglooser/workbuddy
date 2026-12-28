@@ -291,6 +291,15 @@
         @apply flex min-h-[3.4rem] items-center gap-3 border-b border-line py-2 last:border-b-0;
     }
 
+    /* Geschätzter Anteil einer Hochrechnung: schraffiert, damit er nicht wie ein fester Wert aussieht. */
+    .estimate-fill {
+        background: repeating-linear-gradient(
+            135deg,
+            color-mix(in srgb, var(--wb-brand) 55%, transparent) 0 3px,
+            color-mix(in srgb, var(--wb-brand) 14%, transparent) 3px 6px
+        );
+    }
+
     /* Reflexstreifen wie an der Einsatzkleidung: gelb, silber, gelb. */
     .stripe {
         height: 15px;
@@ -433,6 +442,12 @@
         }
     }
 
+    @keyframes wb-pulse {
+        50% {
+            opacity: 0.35;
+        }
+    }
+
     @keyframes wb-grow {
         from {
             transform: scaleX(0);
@@ -481,6 +496,11 @@
 
     .fade {
         animation: wb-fade 0.25s ease-out backwards;
+    }
+
+    /* Der Punkt am Livemonitor pulsiert ruhig. */
+    .live-dot {
+        animation: wb-pulse 2.4s ease-in-out infinite;
     }
 
     .bar-fill {

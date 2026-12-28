@@ -16,6 +16,16 @@ return [
     'feed_unplanned_absences' => ['krank'],
 
     /*
+    | Hochrechnung des Jahreskontos: Der eigene Schnitt entsteht aus so vielen
+    | abgeschlossenen Monaten vor heute. Liegen weniger Monate mit Diensten vor
+    | als min_months, rechnet die App mit dem Wert aus den Regeln.
+    */
+    'forecast' => [
+        'window_months' => 12,
+        'min_months' => 3,
+    ],
+
+    /*
     | Vorbelegung für neue Benutzer. Alles davon lässt sich in der App ändern.
     | Die Werte sind Annahmen, bis die Regeln der Dienststelle bestätigt sind.
     */

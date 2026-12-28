@@ -19,7 +19,7 @@
             "So werden aus 24 Stunden Dienst {$credit} Stunden Arbeitszeit.",
             'Alles, was du auf Weisung oder im Einvernehmen leistest, wird auf das Jahresarbeitszeitkonto gebucht, bis das Soll erfüllt ist.',
             'In Teilzeit sinken Soll und Bezugsgrößen im gleichen Verhältnis.',
-        ], 'Das Stundenkonto zeigt Soll, Gebuchtes, Geplantes und was bis Jahresende noch offen ist.', '4.1, 5.2'],
+        ], 'Das Stundenkonto zeigt Soll, Gebuchtes, Geplantes und was bis Jahresende noch offen ist. Der Livemonitor rechnet dazu hoch, wo du zum Jahresende landest: Monate ohne Dienstplan schätzt er mit deinem eigenen Schnitt der letzten Monate, ohne genug Daten mit dem Wert aus den Regeln.', '4.1, 5.2'],
 
         ['ampel', 'Ampelmodell', 'Die Ampel zeigt, ob du mit deinen Stunden auf Kurs zum Jahressoll bist.', [
             "Gerechnet wird mit dem, was gebucht und im Monatsplan vorgesehen ist. Dann die Frage: Welchen Schnitt brauchst du in jedem verbleibenden Monat, um das Soll zu erreichen? Urlaubsschichten und Feiertage zählen dabei mit.",
