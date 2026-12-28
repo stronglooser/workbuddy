@@ -12,7 +12,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Str;
 
 #[Fillable(['name', 'email', 'password', 'theme', 'appearance'])]
-#[Hidden(['password', 'remember_token', 'calendar_token'])]
+#[Hidden(['password', 'remember_token', 'calendar_token', 'family_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -35,6 +35,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'family_planned_only' => 'boolean',
         ];
     }
 

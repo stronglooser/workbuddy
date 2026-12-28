@@ -10,8 +10,14 @@ use Carbon\CarbonImmutable;
  */
 final class IcsFeed
 {
-    public function render(User $user, CarbonImmutable $from, CarbonImmutable $to): string
+    /**
+     * @param  bool  $plannedOnly  Nur der geplante Stand: Ungeplante Abwesenheiten wie Krankheit
+     *                             fehlen, der Dienst des Tages bleibt stehen, Notizen entfallen.
+     */
+    public function render(User $user, CarbonImmutable $from, CarbonImmutable $to, bool $plannedOnly = false): string
     {
+        $unplanned = $plannedOnly ? config('workbuddy.feed_unplanned_absences', []) : [];
+
         $timezone = config('app.timezone');
         $stamp = CarbonImmutable::now('UTC')->format('Ymd\THis\Z');
 
@@ -31,7 +37,20 @@ final class IcsFeed
         $seenAbsences = [];
 
         foreach (Schedule::for($user)->days($from, $to) as $day) {
-            foreach ($day->activeShifts() as $shift) {
+            $absence = $day->absence;
+
+            if ($absence && in_array($absence->type, $unplanned, true)) {
+                $absence = null;
+            }
+
+            foreach ($day->shifts as $shift) {
+                // Ohne die ausgeblendete Abwesenheit steht der Dienst da wie geplant.
+                $hidden = $shift->isCancelled() || $shift->isPossible() || ($shift->coveredByAbsence && $absence);
+
+                if ($hidden) {
+                    continue;
+                }
+
                 $uid = $shift->record && ! $shift->fromRule()
                     ? "dienst-{$user->id}-m{$shift->record->id}"
                     : "dienst-{$user->id}-".$shift->date->format('Ymd');
@@ -45,14 +64,12 @@ final class IcsFeed
                     'SUMMARY:'.$this->escape($shift->type->name),
                 );
 
-                if ($shift->note()) {
+                if ($shift->note() && ! $plannedOnly) {
                     $lines[] = 'DESCRIPTION:'.$this->escape($shift->note());
                 }
 
                 $lines[] = 'END:VEVENT';
             }
-
-            $absence = $day->absence;
 
             if ($absence && ! isset($seenAbsences[$absence->id])) {
                 $seenAbsences[$absence->id] = true;
@@ -68,7 +85,7 @@ final class IcsFeed
                     'TRANSP:TRANSPARENT',
                 );
 
-                if ($absence->note) {
+                if ($absence->note && ! $plannedOnly) {
                     $lines[] = 'DESCRIPTION:'.$this->escape($absence->note);
                 }
 
